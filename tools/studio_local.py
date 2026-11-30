@@ -18,9 +18,13 @@ API (JSON). Every POST needs the header  X-Page-Layers-Local: 1  (blocks other w
   GET  /api/local/components                 the component registry
   GET  /api/local/history[?page=<id>]        recent commits (who, when, what)
   POST /api/local/pages/<id>                 {"page": {...}, "message": "...", "create": false}
-                                             saves page.json, runs the checks, commits (or refuses with the problems)
+                                             saves page.json, runs the checks, commits (or refuses with the problems).
+                                             Only title, paths, status, components, settings, css, newLookSwitch,
+                                             scope and pauseReason are taken from "page"; every other field (expects,
+                                             owner, notes, ...) stays as it is on disk. Always-on components are dropped.
   POST /api/local/pages/<id>/block           builds the CMS8 block, records it as the expected version, commits;
-                                             returns {"block": "...", "fingerprint": {...}}
+                                             returns {"block": "...", "fingerprint": {...}}. If the page hasn't changed
+                                             since its last block, returns that same block ("reused": true, no commit).
   POST /api/local/pages/<id>/pasted          {"version": "...", "where": "study.com", "note": "..."}
                                              records that this version was seen on the live article, commits
 Paste status per page: "not_built", "not_pasted", "current", "outdated" (pasted version is older than the
@@ -168,6 +172,31 @@ def get_history(q):
     return rows
 
 
+# The only page.json fields the Studio may change. Everything else (expects, owner, notes, ...) is kept
+# exactly as it is on disk, so a dashboard bug can't wipe the markup contract or other hand-written data.
+EDITABLE = {"title": str, "paths": list, "status": str, "components": list, "settings": dict, "css": list,
+            "newLookSwitch": bool, "scope": str, "pauseReason": str}
+
+
+def merge_page(current, incoming, pid):
+    page = dict(current)
+    for key, kind in EDITABLE.items():
+        if key in incoming and incoming[key] is not None:
+            if not isinstance(incoming[key], kind):
+                raise Problem(400, f"\"{key}\" should be a {kind.__name__}.")
+            page[key] = incoming[key]
+    if page.get("status", "live") not in ("live", "draft", "off"):
+        raise Problem(400, "Status must be live, draft or off.")
+    for key in ("paths", "components", "css"):
+        if not all(isinstance(x, str) for x in page.get(key, [])):
+            raise Problem(400, f"Every entry in \"{key}\" must be text.")
+    reg = pl.registry()
+    auto = {cid for cid, meta in reg.items() if meta.get("auto")} | {"core"}
+    page["components"] = [c for c in dict.fromkeys(page.get("components", [])) if c not in auto]
+    page["id"] = pid
+    return page
+
+
 def post_page(pid, body):
     p = page_path(pid)
     page, message = body.get("page"), (body.get("message") or "").strip()
@@ -177,8 +206,8 @@ def post_page(pid, body):
         raise Problem(400, "Say what you changed (\"message\").")
     if p.exists() == bool(body.get("create")):
         raise Problem(409, f"{pid} already exists." if p.exists() else f"No page called {pid}.")
-    page["id"] = pid
     old = p.read_text(encoding="utf-8") if p.exists() else None
+    page = merge_page(json.loads(old) if old else {}, page, pid)
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(page, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     ok, report = run_checks(pid)
@@ -200,10 +229,19 @@ def post_block(pid, _body):
     if page.get("status") == "off":
         raise Problem(409, "This page is switched off. To turn it off on the article, delete its block in CMS8 "
                            "and save; there is no block to build.")
-    name, _ = identity()
-    block, fp = make_block(pid, name)
+    out = ROOT / "dist" / "cms8" / f"{pid}-embed.txt"
     blocks = load_blocks()
     rec = blocks.setdefault(pid, {})
+    exp = rec.get("expected") or {}
+    # Copying again must not make a new block: if the saved block is the expected, current version, reuse it.
+    if exp and out.exists() and current_version(pid) == exp.get("version"):
+        block = out.read_text(encoding="utf-8")
+        if f'data-version="{exp["version"]}"' in block:
+            return {"block": block, "fingerprint": {"page": pid, **{k: exp[k] for k in ("version", "built", "by")}},
+                    "commit": None, "reused": True, "saved_to": str(out.relative_to(ROOT)),
+                    "check_url_hint": "Open the article with ?layers=status and compare the version in the badge."}
+    name, _ = identity()
+    block, fp = make_block(pid, name)
     fp_rec = {k: fp[k] for k in ("version", "built", "by")}
     fp_rec["at"] = now()
     rec["expected"] = fp_rec
@@ -211,7 +249,6 @@ def post_block(pid, _body):
     rec["log"] = rec["log"][-50:]
     pl.dump(BLOCKS, blocks)
     sha = commit([BLOCKS], f"Build CMS8 block for {pid}: version {fp['version']}")
-    out = ROOT / "dist" / "cms8" / f"{pid}-embed.txt"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(block, encoding="utf-8", newline="\n")
     return {"block": block, "fingerprint": fp, "commit": sha, "saved_to": str(out.relative_to(ROOT)),
