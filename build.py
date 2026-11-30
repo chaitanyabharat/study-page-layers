@@ -56,8 +56,8 @@ for pj in sorted(pl.PAGES.glob("*/page.json")):
         pages[path.rstrip("/") or "/"] = "pages/" + name
     report.append(f"  {pid}: pages/{name} ({len(bundle) / 1024:.0f} KB) for {', '.join(page['paths'])}")
     # the self-contained CMS8 block for the same page (fallback when no host is wanted)
-    subprocess.run([sys.executable, "-I", str(ROOT / "css-refresh" / "tools" / "build_cms8_embed.py"), pid],
-                   check=True, capture_output=True)
+    subprocess.run([sys.executable, "-I", str(ROOT / "css-refresh" / "tools" / "build_cms8_embed.py"), pid]
+                   + (["--dev"] if args.dev else []), check=True, capture_output=True)
     shutil.move(str(ROOT / "css-refresh" / "cms8-embed" / f"{pid}-embed.txt"), str(dist / "cms8" / f"{pid}-embed.txt"))
 shutil.rmtree(ROOT / "css-refresh" / "cms8-embed", ignore_errors=True)
 
