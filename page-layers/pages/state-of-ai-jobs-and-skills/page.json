@@ -124,7 +124,7 @@
         "Careers",
         "Teach For Us",
         "Scholarships",
-        "Contact Support",
+        "Contact Support|Support",
         "FAQ"
       ]
     }
@@ -212,14 +212,14 @@
       "why": "the video, shown as a poster until played"
     },
     {
-      "selector": "nav.study-nav .study-nav__main-actions",
-      "count": 1,
-      "why": "where the Display button and the header layout go"
+      "selector": ".cx-navigation__right, nav.cx-hub-nav :is(.cx-hub-nav__right, .cx-hub-nav__mobile-top-bar-right), nav.study-nav .study-nav__main-actions, react-init[component-name$='TopNav']",
+      "min": 1,
+      "why": "where the Display button goes. Signed-in readers get the Eureka 2 nav (drawn later by React, so a saved page may only have its react-init mount point), signed-out readers the older nav; some templates A/B test the hub nav. newui.js detects which one"
     },
     {
-      "selector": "footer#footer > .container-fluid.copyright",
+      "selector": "footer#footer > .container-fluid.copyright, footer.e2-footer > .e2-footer__copyright-section",
       "count": 1,
-      "why": "the compact footer's bottom line"
+      "why": "the compact footer's bottom line, in the older footer or the Eureka 2 footer (footer-links detects which)"
     }
   ]
 }

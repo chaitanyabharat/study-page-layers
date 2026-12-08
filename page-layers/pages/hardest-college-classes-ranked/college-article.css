@@ -406,39 +406,12 @@ body#cxPromoArticleMain #mainContainer > .wiki-content > :is(#section---Methodol
 body#cxPromoArticleMain #mainContainer > .wiki-content > :is(#section---Methodology, #section---Methodology ~ h2) + p { margin-top: 14px; }
 
 /* -------------------------------------------------------------------------
-   8. EUREKA HEADER AND FOOTER IN DARK MODE
-   The page already has the Eureka header and footer; light mode leaves them
-   as they are. Dark mode recolors them with the same tokens.
+   8. SITE HEADER AND FOOTER
+   Every header and footer variant (Eureka 2 nav, hub nav, older nav; Eureka and
+   older footer) is handled in the shared css-refresh/chrome/chrome.css. Only
+   what is specific to this template stays here.
    ------------------------------------------------------------------------- */
 @media screen {
-  html[data-theme="dark"] body#cxPromoArticleMain nav.cx-hub-nav,
-  html[data-theme="dark"] body#cxPromoArticleMain nav.cx-hub-nav :is(.cx-hub-nav__desktop, .cx-hub-nav__row, .cx-hub-nav__mobile-top-bar) {
-    background: #0a2029; color: var(--ink); border-color: var(--rule); box-shadow: none;
-  }
-  html[data-theme="dark"] body#cxPromoArticleMain nav.cx-hub-nav { border-bottom: 1px solid var(--rule); }
-  html[data-theme="dark"] body#cxPromoArticleMain nav.cx-hub-nav :is(a, button, .cx-hub-nav__dropdown-trigger):not(.e2-button--primary, .e2-button--tertiary) { color: var(--ink); }
-  html[data-theme="dark"] body#cxPromoArticleMain nav.cx-hub-nav .e2-material-icon { background-color: currentColor; }
-  /* phones: the menu button sits on a white fade over the scrolling row */
-  html[data-theme="dark"] body#cxPromoArticleMain nav.cx-hub-nav .cx-hub-nav__row--mobile-bottom .cx-hub-nav__hamburger.e2-button { background: #0a2029; }
-  html[data-theme="dark"] body#cxPromoArticleMain nav.cx-hub-nav .cx-hub-nav__row--mobile-bottom .cx-hub-nav__hamburger.e2-button::before { background: linear-gradient(-90deg, #0a2029 0%, transparent 100%); }
-  html[data-theme="dark"] body#cxPromoArticleMain nav.cx-hub-nav .cx-hub-nav__caret { border-top-color: currentColor; color: var(--ink); }
-  html[data-theme="dark"] body#cxPromoArticleMain nav.cx-hub-nav .e2-button--tertiary { color: var(--data); border-color: var(--data); background: transparent; }
-  html[data-theme="dark"] body#cxPromoArticleMain nav.cx-hub-nav .e2-input__wrapper { background: var(--surface); border-color: var(--track); }
-  html[data-theme="dark"] body#cxPromoArticleMain nav.cx-hub-nav .e2-input__input { background: transparent; color: var(--ink); }
-  html[data-theme="dark"] body#cxPromoArticleMain nav.cx-hub-nav .e2-input__input::placeholder { color: var(--ink-3); }
-  html[data-theme="dark"] body#cxPromoArticleMain nav.cx-hub-nav .cx-hub-nav__mega-menu { background: var(--surface); color: var(--ink); border-color: var(--rule); }
-  html[data-theme="dark"] body#cxPromoArticleMain nav.cx-hub-nav .cx-hub-nav__mega-menu :is(a, p, div) { color: var(--ink); }
-
-  html[data-theme="dark"] body#cxPromoArticleMain .e2-breadcrumb :is(a, .e2-breadcrumb__crumb) { color: var(--ink); }
-  html[data-theme="dark"] body#cxPromoArticleMain .e2-breadcrumb .e2-breadcrumb__crumb--disabled { color: var(--ink-3); }
-  html[data-theme="dark"] body#cxPromoArticleMain .e2-overflow-frame :is(button, .e2-overflow-frame__scroll-left, .e2-overflow-frame__scroll-right) { background: var(--paper); color: var(--ink); }
-
-  html[data-theme="dark"] body#cxPromoArticleMain footer.e2-footer { background: var(--chrome); color: var(--ink-2); border-color: var(--rule); }
-  html[data-theme="dark"] body#cxPromoArticleMain footer.e2-footer :is(div, p, li, span, button) { color: inherit; border-color: var(--rule); background-color: transparent; }
-  html[data-theme="dark"] body#cxPromoArticleMain footer.e2-footer a { color: var(--ink); }
-  html[data-theme="dark"] body#cxPromoArticleMain footer.e2-footer .e2-material-icon { background-color: currentColor; }
-  html[data-theme="dark"] body#cxPromoArticleMain footer.e2-footer .e2-footer__bbb-image { background: #fff; border-radius: 4px; }
-
   html[data-theme="dark"] body#cxPromoArticleMain .preferred-source-module { background: var(--surface); color: var(--ink); border-color: var(--rule); }
   html[data-theme="dark"] body#cxPromoArticleMain .preferred-source-module :is(div, p) { color: inherit; }
 }

@@ -19,6 +19,7 @@ body:is(#promoArticleMain, #cxPromoArticleMain) {
   --ft-ink: #e6eef1;          /* footer links: 13.9:1 on the light theme's navy footer */
   --ft-mut: #a9bdc4;          /* footer headings and small print: 8.2:1 */
   --ft-line: rgb(255 255 255 / .12);
+  --ft-bg: #072435;           /* the footer is navy in both themes, whatever the page's own footer color */
 }
 @media screen {
   html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) {
@@ -29,6 +30,7 @@ body:is(#promoArticleMain, #cxPromoArticleMain) {
     --field-line: #2a4855;
     --pop: #0c2631;
     --pop-shadow: 0 18px 44px -12px rgb(0 0 0 / .7);
+    --ft-bg: #020e13;
   }
 }
 
@@ -215,7 +217,7 @@ body:is(#promoArticleMain, #cxPromoArticleMain) nav.study-nav .sign-up-container
   body:is(#promoArticleMain, #cxPromoArticleMain) nav.study-nav .searchTrigger .icon-search { translate: 1px -1px; }
 }
 
-/* tablets and phones: logo, Log In, search, Display, Menu */
+/* tablets and phones: logo, Log In, search, Display (tablets only: on phones it is in the reading bar), Menu */
 @media (max-width: 991px) {
   body:is(#promoArticleMain, #cxPromoArticleMain) nav.study-nav .study-nav__main > .container-fluid { padding: 0 14px; min-height: 60px; }
   body:is(#promoArticleMain, #cxPromoArticleMain) nav.study-nav .study-nav__logo { height: 60px; }
@@ -254,19 +256,73 @@ body:is(#promoArticleMain, #cxPromoArticleMain) nav.study-nav .sign-up-container
    the StudyAI button (newui settings).
    ------------------------------------------------------------------------- */
 body:is(#promoArticleMain, #cxPromoArticleMain) .cx-navigation__right > .nu-slot { margin: 0; }
+/* Below 1280px the nav adds a search icon and a menu button. With the Display button added,
+   its own 24px gaps run ~6px wider than a 768px screen, so tighten the gaps only when the
+   Display button is there. (On phones the button is in the reading bar, not the header.) */
+@media (max-width: 1279.9px) {
+  body:is(#promoArticleMain, #cxPromoArticleMain) .cx-navigation__right:has(> .nu-slot) { gap: 16px; }
+}
+/* Its icons are SVGs with fill="black" written into the markup, and its dropdowns set their
+   own text colors, so dark mode has to name them: a broad "make it dark" rule leaves black
+   icons and black text on navy (found Dec 7, 2026, signed in). */
 @media screen {
-  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) .cx-navigation { background: #0a2029; border-bottom-color: var(--rule); }
-  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) .cx-navigation :is(a, button):not(.eureka-2-assistant-launcher) { color: var(--ink); }
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) .cx-navigation { background: #0a2029; border-bottom-color: var(--rule); box-shadow: none; }
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) .cx-navigation :is(a, button):not(.eureka-2-assistant-launcher, .dropdown-item) { color: var(--ink); }
+  /* icons: bell, profile, search, menu (the StudyAI pill keeps its own white icon) */
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) .cx-navigation svg:not(.eureka-2-assistant-launcher__icon, .no-announcements__illustration) { color: var(--ink); }
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) .cx-navigation svg:not(.eureka-2-assistant-launcher__icon, .no-announcements__illustration) :is(path, circle, rect, ellipse, line, polyline, polygon):not([fill="none"]) { fill: currentColor; }
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) .cx-navigation svg:not(.eureka-2-assistant-launcher__icon, .no-announcements__illustration) :is(path, circle, rect, ellipse, line, polyline, polygon)[stroke]:not([stroke="none"]) { stroke: currentColor; }
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) .cx-navigation .e2-material-icon { background-color: currentColor; }
   html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) .cx-navigation .e2-input__wrapper { background: var(--surface); border-color: var(--track); }
   html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) .cx-navigation .e2-input__input { background: transparent; color: var(--ink); }
-  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) .cx-navigation :is(.cx-navigation__mobile-menu, .cx-navigation__dropdown, [class*="menu"]) { background-color: var(--surface); color: var(--ink); border-color: var(--rule); }
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) .cx-navigation .e2-input__input::placeholder { color: var(--ink-3); }
+  /* dropdowns (profile, notifications, the phone menu): a dark panel, every text in it recolored */
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) .cx-navigation :is(.dropdown-menu, .cx-navigation__mobile-menu, .cx-navigation__dropdown) {
+    background-color: var(--pop); color: var(--ink); border-color: var(--rule); box-shadow: var(--pop-shadow);
+  }
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) .cx-navigation :is(.dropdown-menu, .cx-navigation__mobile-menu, .cx-navigation__dropdown) :is(div, span, p, a, button, li, h1, h2, h3, h4, h5, h6):not(.cx-navigation__profile-dropdown-avatar) { color: inherit; }
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) .cx-navigation :is(.cx-navigation__profile-dropdown-email, .no-announcements__body, [class*="__subtitle"], [class*="__meta"], [class*="__date"]) { color: var(--ink-2); }
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) .cx-navigation :is(.dropdown-item, .dropdown-divider, hr) { background-color: transparent; border-color: var(--rule); }
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) .cx-navigation .dropdown-item:is(:hover, :focus-visible) { background-color: var(--hdr-hov); color: var(--ink); }
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) .cx-navigation .no-announcements__illustration { opacity: .85; }
+}
+
+/* -------------------------------------------------------------------------
+   The Eureka hub nav (nav.cx-hub-nav), served on some templates (A/B test).
+   Also in the rebrand's style already: light mode leaves it alone.
+   ------------------------------------------------------------------------- */
+body:is(#promoArticleMain, #cxPromoArticleMain) nav.cx-hub-nav :is(.cx-hub-nav__right, .cx-hub-nav__mobile-top-bar-right) > .nu-slot { margin: 0 4px; }
+@media screen {
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) nav.cx-hub-nav,
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) nav.cx-hub-nav :is(.cx-hub-nav__desktop, .cx-hub-nav__row, .cx-hub-nav__mobile-top-bar) {
+    background: #0a2029; color: var(--ink); border-color: var(--rule); box-shadow: none;
+  }
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) nav.cx-hub-nav { border-bottom: 1px solid var(--rule); }
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) nav.cx-hub-nav :is(a, button, .cx-hub-nav__dropdown-trigger):not(.e2-button--primary, .e2-button--tertiary) { color: var(--ink); }
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) nav.cx-hub-nav .e2-material-icon { background-color: currentColor; }
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) nav.cx-hub-nav svg :is(path, circle, rect):not([fill="none"]) { fill: currentColor; }
+  /* phones: the menu button sits on a white fade over the scrolling row */
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) nav.cx-hub-nav .cx-hub-nav__row--mobile-bottom .cx-hub-nav__hamburger.e2-button { background: #0a2029; }
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) nav.cx-hub-nav .cx-hub-nav__row--mobile-bottom .cx-hub-nav__hamburger.e2-button::before { background: linear-gradient(-90deg, #0a2029 0%, transparent 100%); }
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) nav.cx-hub-nav .cx-hub-nav__caret { border-top-color: currentColor; color: var(--ink); }
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) nav.cx-hub-nav .e2-button--tertiary { color: var(--data); border-color: var(--data); background: transparent; }
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) nav.cx-hub-nav .e2-input__wrapper { background: var(--surface); border-color: var(--track); }
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) nav.cx-hub-nav .e2-input__input { background: transparent; color: var(--ink); }
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) nav.cx-hub-nav .e2-input__input::placeholder { color: var(--ink-3); }
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) nav.cx-hub-nav .cx-hub-nav__mega-menu { background: var(--surface); color: var(--ink); border-color: var(--rule); }
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) nav.cx-hub-nav .cx-hub-nav__mega-menu :is(a, p, div, span) { color: var(--ink); }
+
+  /* the Eureka breadcrumb under the cx templates' header */
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) .e2-breadcrumb :is(a, .e2-breadcrumb__crumb) { color: var(--ink); }
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) .e2-breadcrumb .e2-breadcrumb__crumb--disabled { color: var(--ink-3); }
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) .e2-overflow-frame :is(button, .e2-overflow-frame__scroll-left, .e2-overflow-frame__scroll-right) { background: var(--paper); color: var(--ink); }
 }
 
 /* =========================================================================
    FOOTER
    ========================================================================= */
 body:is(#promoArticleMain, #cxPromoArticleMain) footer#footer {
-  background: var(--chrome); color: var(--ft-mut); border: 0; padding: 56px 0 28px; margin: 0;
+  background: var(--ft-bg); color: var(--ft-mut); border: 0; padding: 56px 0 28px; margin: 0;
   font: 400 14px/1.5 var(--f-display);
 }
 body:is(#promoArticleMain, #cxPromoArticleMain) footer#footer > .container-fluid { width: auto; max-width: 1200px; margin: 0 auto; padding: 0 24px; }
@@ -387,8 +443,75 @@ body:is(#promoArticleMain, #cxPromoArticleMain) footer#footer.ftl .copyright .bb
   body:is(#promoArticleMain, #cxPromoArticleMain) footer#footer.ftl .copyright p { flex-basis: 100%; }
 }
 
+/* -------------------------------------------------------------------------
+   The Eureka 2 footer (footer.e2-footer), on the cx templates.
+   A) The page keeps the site's footer (no footer-links): light mode leaves it
+      alone, dark mode recolors it.
+   B) The page uses footer-links (footer.ftl): the same navy compact footer as
+      footer#footer above, so a reader sees one design whichever footer they get.
+   ------------------------------------------------------------------------- */
+@media screen {
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer:not(.ftl) { background: var(--chrome); color: var(--ink-2); border-color: var(--rule); }
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer:not(.ftl) :is(div, p, li, span, button) { color: inherit; border-color: var(--rule); background-color: transparent; }
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer:not(.ftl) a { color: var(--ink); }
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer:not(.ftl) .e2-material-icon { background-color: currentColor; }
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer:not(.ftl) .e2-footer__bbb-image { background: #fff; border-radius: 4px; }
+  /* the social icons are dark images: show them light on the dark footer */
+  html[data-theme="dark"] body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer:not(.ftl) .e2-footer__social-media-button img { filter: brightness(0) invert(1); opacity: .88; }
+}
+/* B: compact, navy in both themes */
+body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl {
+  display: block; background: var(--ft-bg); color: var(--ft-mut); border: 0; padding: 26px 0 18px; margin: 0; font: 400 14px/1.5 var(--f-display);
+}
+body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl > :is(.ftl-top, .ftl-groups, .e2-footer__copyright-section) { max-width: 1200px; margin-inline: auto; padding-inline: 24px; box-sizing: border-box; }
+body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl :is(a, .ftl-link) { color: var(--ft-ink); }
+body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl a:hover { color: var(--signal); }
+body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl .ftl-more { color: var(--ft-ink); border-color: var(--ft-line); }
+body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl .ftl-top .e2-footer__social-media-buttons { display: flex; gap: 8px; margin: 0; }
+body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl .e2-footer__social-media-button {
+  display: grid; place-items: center; width: 36px; height: 36px; padding: 0; margin: 0; border: 1px solid var(--ft-line); border-radius: 10px; background: transparent;
+}
+body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl .e2-footer__social-media-button:hover { background: rgb(255 255 255 / .08); border-color: rgb(255 255 255 / .3); }
+body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl .e2-footer__social-media-button img { width: 18px; height: 18px; filter: brightness(0) invert(1); opacity: .9; }
+/* the full list, when open: a soft panel under line 1, link groups in columns */
+body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl > .ftl-groups {
+  display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); gap: 24px 28px; align-items: start;
+  margin-top: 16px; padding: 20px 22px; border-radius: 14px; background: rgb(255 255 255 / .05); max-width: calc(1200px - 48px);
+}
+body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl > .ftl-groups :is(div, p, li, span, ul) { color: inherit; background: transparent; border-color: var(--ft-line); }
+body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl > .ftl-groups .e2-footer__logo,
+body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl > .ftl-groups .e2-footer__apps-section { display: none; }   /* the logo is on line 1, the badges on line 2 */
+body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl > .ftl-groups .e2-footer__company-section { font: 400 13px/1.5 var(--f-display); color: var(--ft-mut); }
+body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl > .ftl-groups .e2-footer__link-section-header a { font: 700 12px/1.3 var(--f-display); letter-spacing: .08em; text-transform: uppercase; color: var(--ft-mut); text-decoration: none; }
+body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl > .ftl-groups .e2-footer__link-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; }
+body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl > .ftl-groups .e2-footer__link-list a { display: inline-block; padding: 4px 0; font: 500 14px/1.4 var(--f-display); text-decoration: none; }
+body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl .e2-material-icon { background-color: currentColor; }
+/* line 2: contact + copyright, then app badges and the BBB badge */
+body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl > .e2-footer__copyright-section {
+  display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 10px 18px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--ft-line); background: transparent;
+}
+body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl .e2-footer__copyright-text { order: 1; flex: 1 1 0; min-width: min(100%, 320px); height: auto; margin: 0 auto 0 0; font: 400 12px/1.5 var(--f-display); color: var(--ft-mut); }
+body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl .e2-footer__copyright-text * { color: inherit; }
+body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl .e2-footer__copyright-section .e2-footer__mobile-apps-buttons { order: 2; display: flex; flex-direction: row; gap: 8px; align-items: center; width: auto; margin: 0; }
+body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl .e2-footer__copyright-section .e2-footer__mobile-app-button img { height: 32px; width: auto; }
+body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl .e2-footer__copyright-section .e2-footer__bbb-link { order: 3; line-height: 0; }
+body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl .e2-footer__copyright-section .e2-footer__bbb-image { height: 36px; width: auto; background: #fff; border-radius: 4px; }
+@media (max-width: 991px) {
+  body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl > .ftl-groups { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl > .ftl-groups .e2-footer__company-section { grid-column: 1 / -1; }
+}
+@media (max-width: 767.9px) {
+  body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl { padding: 22px 0 16px; }
+  body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl > :is(.ftl-top, .e2-footer__copyright-section) { padding-inline: 20px; }
+  body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl > .ftl-top { gap: 14px 18px; }
+  body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl .ftl-logo,
+  body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl .ftl-nav { flex-basis: 100%; }
+  body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl > .ftl-groups { display: block; margin: 14px 20px 0; padding: 6px 18px; }
+  body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl > .ftl-groups > * + * { margin-top: 18px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  body:is(#promoArticleMain, #cxPromoArticleMain) :is(nav.study-nav, footer#footer) * { transition: none !important; }
+  body:is(#promoArticleMain, #cxPromoArticleMain) :is(nav.study-nav, footer#footer, footer.e2-footer, .cx-navigation, nav.cx-hub-nav) * { transition: none !important; }
 }
 @media (forced-colors: active) {
   body:is(#promoArticleMain, #cxPromoArticleMain) nav.study-nav #searchBarDesktop .input-group,

@@ -21,6 +21,7 @@
     "heading-links",
     "contents",
     "skim",
+    "footer-links",
     "dark-images"
   ],
   "settings": {
@@ -124,20 +125,29 @@
       }
     },
     "newLook": {
-      "header": ".cx-navigation, nav.cx-hub-nav, nav.study-nav",
-      "group": ".cx-navigation__right, .cx-hub-nav__right, .cx-hub-nav__mobile-top-bar-right, .study-nav__main-actions",
-      "before": ":scope > .cx-navigation__study-ai, :scope > .cx-hub-nav__search, :scope > .cx-hub-nav__mobile-top-bar-search, :scope > #searchBarDesktop, :scope > .search-form, :scope > .searchTrigger",
       "sections": ".wiki-content > h2[id]"
     },
     "darkImages": {
-      "scope": ".wiki-content img, nav.cx-hub-nav img, nav.study-nav img.breakthrough-logo, footer.e2-footer img, .cx-navigation__logo img",
-      "logo": "nav img, footer.e2-footer .e2-footer__company-section, .cx-navigation__logo",
+      "scope": ".wiki-content img, nav.cx-hub-nav img, nav.study-nav img.breakthrough-logo, footer.e2-footer:not(.ftl) img, .cx-navigation__logo img",
+      "logo": "nav img, footer.e2-footer:not(.ftl) .e2-footer__company-section, .cx-navigation__logo",
       "chart": "",
       "quote": ""
+    },
+    "footer": {
+      "logo": "https://study.com/images/eureka/logos/study-com_logo-horizontal_text-light.svg",
+      "top": [
+        "Plans",
+        "Blog",
+        "Careers",
+        "Teach For Us",
+        "Scholarships",
+        "Contact Support|Support",
+        "FAQ"
+      ]
     }
   },
   "owner": "Content team",
-  "notes": "Second pilot, on the College template (cxPromoArticleMain), to show the components are reusable: the same component code as the AI report, with this page's settings above and its own CSS in this folder. Figures are numbered in page order (the file names carry no number) and keep the captions the page already has. The charts are designed infographics with their own dark header, so in dark mode they sit on a light card instead of being recolored. The site serves this page with either the Eureka header (cx-hub-nav, one row per device) or the older study-nav header; signed-in readers get the Eureka 2 nav (.cx-navigation). The settings and chrome.css cover all three.",
+  "notes": "Second pilot, on the College template (cxPromoArticleMain), to show the components are reusable: the same component code as the AI report, with this page's settings above and its own CSS in this folder. Figures are numbered in page order (the file names carry no number) and keep the captions the page already has. The charts are designed infographics with their own dark header, so in dark mode they sit on a light card instead of being recolored. The site serves this page with either the Eureka header (cx-hub-nav, one row per device) or the older study-nav header; signed-in readers get the Eureka 2 nav (.cx-navigation). The settings and chrome.css cover all three. The compact footer (footer-links) is on, as on the AI report; it handles either footer.",
   "expects": [
     {
       "selector": "body#cxPromoArticleMain",
@@ -175,14 +185,14 @@
       "why": "six charts, each with its own caption"
     },
     {
-      "selector": "nav.cx-hub-nav :is(.cx-hub-nav__right, .cx-hub-nav__mobile-top-bar-right), nav.study-nav .study-nav__main-actions",
+      "selector": ".cx-navigation__right, nav.cx-hub-nav :is(.cx-hub-nav__right, .cx-hub-nav__mobile-top-bar-right), nav.study-nav .study-nav__main-actions, react-init[component-name$='TopNav']",
       "min": 1,
-      "why": "where the Display button goes: the Eureka header's row for this device, or the older header the site sometimes serves"
+      "why": "where the Display button goes. Signed-in readers get the Eureka 2 nav (drawn later by React, so a saved page may only have its react-init mount point), signed-out readers the older nav; some templates A/B test the hub nav. newui.js detects which one"
     },
     {
-      "selector": "footer.e2-footer",
+      "selector": "footer#footer > .container-fluid.copyright, footer.e2-footer > .e2-footer__copyright-section",
       "count": 1,
-      "why": "the Eureka footer, recolored in dark mode"
+      "why": "the compact footer's bottom line, in the Eureka 2 footer or the older one (footer-links detects which)"
     }
   ]
 }

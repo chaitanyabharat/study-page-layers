@@ -39,7 +39,7 @@
      Defaults describe the research-hub template; a page overrides any of them
      in window.STUDY_PAGE.darkImages (page.json). */
   const S = Object.assign({
-    scope: '#hub-content img, nav.study-nav img.breakthrough-logo, .cx-navigation__logo img',   // images to look at
+    scope: '#hub-content img, nav.study-nav img.breakthrough-logo, .cx-navigation__logo img, nav.cx-hub-nav img.study-dot-com-logo',   // images to look at
     block: 'table.imageplugin--align',          // the element that holds one image (gets the mat)
     logo: 'nav img, .cx-navigation__logo',      // images inside this are logos
     photo: '.enh-video, .enh-video__poster',    // images inside this are photos: left alone

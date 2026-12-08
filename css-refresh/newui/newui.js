@@ -157,6 +157,27 @@
       .nu-hint { right: -44px; }
       .nu-hint::before { right: 58px; }
     }
+
+    /* the reading bar (phones, and tablets whose header is full): the button floats bottom-left
+       instead of sitting in the header, joined with the Contents pill when the page has one. */
+    .nu-rbar { position: fixed; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 950; display: flex; align-items: center;
+      background: var(--inverse, #072435); border-radius: 999px; box-shadow: 0 10px 28px -10px rgb(7 36 48 / .6); }
+    html:not(#nu) body .nu-rbar > .enh-fab.enh-fab { position: static; translate: none; box-shadow: none; background: transparent; transition: none; }
+    html:not(#nu) body .nu-rbar > .enh-fab.enh-fab:not(.is-visible) { display: none; }
+    .nu-slot--bar { display: flex; align-items: center; padding: 2px; }
+    .nu-rbar > .enh-fab.is-visible + .nu-slot--bar { padding: 2px 4px 2px 6px; border-left: 1px solid color-mix(in srgb, var(--on-inverse, #fff) 28%, transparent); }
+    .nu-slot--bar .nu-note { display: none; }
+    .nu-slot--bar .nu-wrap { position: static !important; }
+    .nu-slot--bar .nu-display { width: 40px; height: 40px; border-radius: 50%; border-color: transparent; background: transparent; color: var(--on-inverse, #fff); }
+    .nu-slot--bar .nu-display:hover { border-color: transparent; background: color-mix(in srgb, var(--on-inverse, #fff) 14%, transparent); }
+    .nu-slot--bar .nu-display__dot { top: 3px; right: 3px; border-color: var(--inverse, #072435); }
+    .nu-slot--bar .nu-hint { top: auto; bottom: calc(100% + 14px); left: 0; right: auto; width: min(236px, calc(100vw - 32px)); }
+    .nu-slot--bar .nu-hint::before { top: auto; bottom: -6px; left: 16px; right: auto; }
+    .nu-rbar:has(> .enh-fab.is-visible) .nu-hint { left: auto; right: 0; }
+    .nu-rbar:has(> .enh-fab.is-visible) .nu-hint::before { left: auto; right: 18px; }
+    /* tablets: the panel opens upward from the bar (phones use the bottom sheet above) */
+    @media (min-width: 768px) { .nu-slot--bar .nu-panel { top: auto; bottom: calc(100% + 10px); left: 0; right: auto; } }
+    @media print { .nu-rbar { display: none !important; } }
     html.nu-switching body { opacity: .35; transition: opacity .18s ease; }
     @media (prefers-reduced-motion: reduce) { .nu-switch, .nu-switch::after, html.nu-switching body { transition: none; } }
     @media (forced-colors: active) { .nu-display, .nu-panel, .nu-seg__opt[aria-checked="true"] { border: 1px solid CanvasText; } .nu-switch { border: 1px solid CanvasText; } }
@@ -231,50 +252,142 @@
     };
     update();
 
+    /* --- first-visit hint: shown on the first two new-look visits, until the panel is opened.
+       Shown once the button has a place in the header (a header drawn by script comes late). --- */
+    let hint = null, hintTried = false;
+    function hideHint(forever) { if (hint) { hint.hidden = true; } dot.hidden = true; if (forever) store.set(HINT, 'done'); }
+    const maybeHint = () => {
+      if (hintTried || !isNew) return; hintTried = true;
+      const seen = store.get(HINT);
+      if (seen === 'done') return;
+      const n = Number(seen) || 0;
+      if (n >= 2) return;
+      store.set(HINT, String(n + 1));
+      hint = el('div', 'nu-hint'); hint.setAttribute('role', 'status');
+      hint.innerHTML = '<span>New design. Switch back or try dark mode here.</span>';
+      const x = el('button', 'nu-hint__x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Dismiss'); x.setAttribute('data-cname', 'display_hint_dismiss');
+      x.addEventListener('click', () => hideHint(true));
+      hint.appendChild(x); wrap.appendChild(hint); dot.hidden = false;
+      setTimeout(() => { if (hint) hint.hidden = true; }, 12000);
+    };
+
+    /* --- the site's header and footer: which one this reader got ---
+       Study.com serves several headers and footers on the same article, depending on the
+       template and on whether the reader is signed in:
+         cx2     the Eureka 2 nav (react-init > .cx-navigation): signed-in readers. Drawn by
+                 React after load, so it may not exist yet when this runs.
+         cxhub   the Eureka hub nav (nav.cx-hub-nav), A/B tested on some templates
+         legacy  the older nav (nav.study-nav): signed-out readers
+       and two footers: e2 (footer.e2-footer, cx templates) and legacy (footer#footer).
+       The one found is written to <html data-pl-header data-pl-footer> so styles, analytics
+       and ?layers=status can tell them apart. A page can still override the header settings
+       with STUDY_PAGE.newLook { header, group, before }. */
+    const HEADERS = [
+      { id: 'cx2', header: '.cx-navigation', group: '.cx-navigation__right', before: ':scope > .cx-navigation__study-ai, :scope > .cx-navigation__search', host: 'react-init' },
+      { id: 'cxhub', header: 'nav.cx-hub-nav', group: '.cx-hub-nav__right, .cx-hub-nav__mobile-top-bar-right', before: ':scope > .cx-hub-nav__search, :scope > .cx-hub-nav__mobile-top-bar-search' },
+      { id: 'legacy', header: 'nav.study-nav', group: '.study-nav__main-actions', before: ':scope > #searchBarDesktop, :scope > .search-form, :scope > .searchTrigger' },
+    ];
+    const FOOTERS = [{ id: 'e2', footer: 'footer.e2-footer' }, { id: 'legacy', footer: 'footer#footer' }];
+    /* a React header that has not drawn yet: its mount point is on the page, the nav is not */
+    const PENDING = 'react-init[component-name$="TopNav"], react-init[require-path*="TopNav"]';
+    const PAGE_NL = (window.STUDY_PAGE && window.STUDY_PAGE.newLook) || {};
+    const NL = Object.assign({ sections: '#hub-content > h2[id], #hub-content > h3[id]' }, PAGE_NL);   // headings used to return to the same place after switching
+    const variants = PAGE_NL.header ? [{ id: 'page', header: PAGE_NL.header, group: PAGE_NL.group || '', before: PAGE_NL.before || '', host: 'react-init' }].concat(HEADERS) : HEADERS;
+    const detect = () => {
+      let found = null;
+      for (const v of variants) { const n = doc.querySelector(v.header); if (n) { found = { v, nav: n }; break; } }
+      const hid = found ? (found.v.id === 'page' ? (HEADERS.find((h) => found.nav.matches(h.header)) || found.v).id : found.v.id) : (doc.querySelector(PENDING) ? 'pending' : 'none');
+      const f = FOOTERS.find((x) => doc.querySelector(x.footer));
+      root.setAttribute('data-pl-header', hid);
+      root.setAttribute('data-pl-footer', f ? f.id : 'none');
+      return found;
+    };
+    window.STUDY_CHROME = { detect: () => { detect(); return { header: root.getAttribute('data-pl-header'), footer: root.getAttribute('data-pl-footer') }; } };
+
     /* --- placement: beside the search box, measured so the header never wraps --- */
-    /* where the button goes: settings for the site header, overridable per page (STUDY_PAGE.newLook) */
-    /* Defaults cover the older study-nav and the Eureka 2 nav (.cx-navigation, shown to signed-in
-       readers, drawn by script after load); a page can override them. */
-    const NL = Object.assign({
-      header: '.cx-navigation, nav.study-nav',    // the site header (the first one found)
-      group: '.cx-navigation__right, .study-nav__main-actions',   // the header's right-hand group (a list: the first one on screen)
-      before: ':scope > .cx-navigation__study-ai, :scope > #searchBarDesktop, :scope > .search-form, :scope > .searchTrigger',   // the button goes just before this
-      sections: '#hub-content > h2[id], #hub-content > h3[id]',   // headings used to return to the same place after switching
-    }, (window.STUDY_PAGE && window.STUDY_PAGE.newLook) || {});
-    let nav = doc.querySelector(NL.header);
+    const t0 = Date.now(), WAIT = 8000;    // how long to wait for a React header before using the strip
+    let nav = null;
+    /* the strip goes after the header's outermost element, outside anything React owns */
+    const stripAfter = (n) => (n.closest('react-init, react-ssr') || n);
+    /* The reading bar (bottom-left), which takes in the Contents pill (.enh-fab) when there is one.
+       Always used on phones. On tablets (below 1280px, where the Contents pill is used) it is the
+       fallback when the header has no room; on wider screens the fallback is the strip. */
+    const phoneMQ = matchMedia('(max-width: 767.9px)'), barMQ = matchMedia('(max-width: 1279.9px)');
+    const bar = el('div', 'nu-rbar');
+    const fabEl = () => doc.querySelector('.enh-fab');
+    const unbar = () => { const f = fabEl(); if (f && f.parentNode === bar) doc.body.appendChild(f); bar.remove(); };
+    const toBar = () => {
+      if (!bar.isConnected) doc.body.appendChild(bar);
+      const f = fabEl(); if (f && f.parentNode !== bar) bar.prepend(f);
+      slotEl.className = 'nu-slot nu-slot--bar'; bar.appendChild(slotEl); maybeHint();
+    };
     const place = () => {
       slotEl.remove();
-      nav = doc.querySelector(NL.header);
-      if (!nav) { slotEl.className = 'nu-slot nu-slot--strip'; doc.body.prepend(slotEl); return; }
+      const found = detect();
+      nav = found ? found.nav : null;
+      if (phoneMQ.matches) { toBar(); return; }
+      unbar();
+      if (!found) {
+        /* signed-in readers: the header is still being drawn. Wait for it (the watcher below
+           calls place() again when it appears) instead of putting a strip at the top. */
+        if (doc.querySelector(PENDING) && Date.now() - t0 < WAIT) return;
+        slotEl.className = 'nu-slot nu-slot--strip'; doc.body.prepend(slotEl); return;
+      }
+      const v = found.v;
       /* group may name several (a desktop and a phone row): the one on screen at this width */
-      const actions = Array.from(nav.querySelectorAll(NL.group)).find((g) => g.getClientRects().length) || null;
+      const actions = v.group ? Array.from(nav.querySelectorAll(v.group)).find((g) => g.getClientRects().length) || null : null;
       const h0 = nav.offsetHeight;
       if (actions) {
+        /* it fits when the header stays the same height, none of its links or buttons is squeezed
+           (a label wrapping inside its button, as "Ask StudyAI" does at 768px) and the page gets no wider */
+        const items = Array.from(nav.querySelectorAll('a, button')).filter((n) => n.getClientRects().length);
+        const was = items.map((n) => n.getBoundingClientRect()), sw = doc.documentElement.scrollWidth;
         slotEl.className = 'nu-slot nu-slot--header';
-        const search = NL.before ? actions.querySelector(NL.before) : null;
-        actions.insertBefore(slotEl, search || null);
-        if (nav.offsetHeight <= h0 + 1) return;
+        const search = v.before ? actions.querySelector(v.before) : null;
+        actions.insertBefore(slotEl, search && search.parentNode === actions ? search : null);
+        const squeezed = items.some((n, i) => { const r = n.getBoundingClientRect(); return r.width < was[i].width - 1 || r.height > was[i].height + 1; });
+        if (nav.offsetHeight <= h0 + 1 && !squeezed && doc.documentElement.scrollWidth <= sw + 1) { maybeHint(); return; }
         slotEl.remove();
       }
-      slotEl.className = 'nu-slot nu-slot--strip';
-      nav.after(slotEl);
+      if (actions && barMQ.matches) toBar();
+      else { slotEl.className = 'nu-slot nu-slot--strip'; stripAfter(nav).after(slotEl); }
       /* a header drawn by script may not be styled yet (it looks taller than it will be): try again shortly */
-      if (actions && tries < 6) { tries++; setTimeout(() => { if (panel.hidden && slotEl.classList.contains('nu-slot--strip')) place(); }, 400); }
+      if (actions && tries < 6) { tries++; setTimeout(() => { if (panel.hidden && !slotEl.classList.contains('nu-slot--header')) place(); }, 400); }
     };
     let tries = 0;
     place();
-    let rz;
-    addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (panel.hidden) place(); }, 150); });
-    if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(() => { if (panel.hidden) place(); });
+    /* never move the button while its panel is open: note it, and place again when it closes */
+    let stale = false;
+    const replace = () => { if (panel.hidden) place(); else stale = true; };
+    /* re-place on width changes only (a phone's address bar showing or hiding changes the height) */
+    let rz, lastW = innerWidth;
+    addEventListener('resize', () => {
+      if (innerWidth === lastW) return;
+      lastW = innerWidth;
+      clearTimeout(rz); rz = setTimeout(() => {
+        if (!panel.hidden && (panel.parentNode === doc.body) !== sheet()) close(false);   // crossed the phone/tablet line: the sheet and the popover are laid out differently
+        replace();
+      }, 150);
+    });
+    if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(replace);
+    /* still waiting for a React header after WAIT: use the strip */
+    setTimeout(() => { if (!slotEl.isConnected) replace(); }, WAIT + 50);
     /* A header drawn by script (the Eureka 2 nav) can arrive after us, or redraw and drop the
-       button: watch for that for a while and put the button back. */
+       button: watch for that for a while and put the button back. Only re-place when the button
+       is actually missing or in the wrong header, so a React redraw never meets a moving node. */
     if ('MutationObserver' in window) {
       let queued = false;
       const mo = new MutationObserver(() => {
         if (queued || !panel.hidden) return;
-        /* fine if it's on the page and inside the current header, or in the strip right after it */
-        const want = doc.querySelector(NL.header);
-        const ok = slotEl.isConnected && (!want || want.contains(slotEl) || (want === nav && slotEl.previousElementSibling === nav));
+        const found = variants.map((v) => doc.querySelector(v.header)).find(Boolean) || null;
+        if (slotEl.classList.contains('nu-slot--bar')) {
+          /* in the reading bar: re-place only when the Contents pill is new or a late header has arrived */
+          const f = fabEl();
+          if (bar.contains(slotEl) && (!f || f.parentNode === bar) && !(found && root.getAttribute('data-pl-header') === 'pending')) return;
+          queued = true; requestAnimationFrame(() => { queued = false; place(); }); return;
+        }
+        const inStrip = slotEl.classList.contains('nu-slot--strip');
+        const ok = slotEl.isConnected && (found ? (found.contains(slotEl) || (inStrip && found === nav && slotEl.previousElementSibling === stripAfter(found))) : inStrip);
         if (ok) return;
         queued = true; requestAnimationFrame(() => { queued = false; place(); });
       });
@@ -298,6 +411,7 @@
       if (panel.hidden) return;
       panel.hidden = true; scrim.hidden = true; btn.setAttribute('aria-expanded', 'false');
       if (panel.parentNode !== wrap) wrap.appendChild(panel);
+      if (stale) { stale = false; place(); }
       if (refocus) btn.focus();
     };
     btn.addEventListener('click', () => (panel.hidden ? open() : close(false)));
@@ -330,23 +444,6 @@
       });
       const onSys = () => { if (pref === 'system') applyTheme(); update(); };
       if (sysDark.addEventListener) sysDark.addEventListener('change', onSys); else if (sysDark.addListener) sysDark.addListener(onSys);
-    }
-
-    /* --- first-visit hint: shown on the first two new-look visits, until the panel is opened --- */
-    let hint = null;
-    function hideHint(forever) { if (hint) { hint.hidden = true; } dot.hidden = true; if (forever) store.set(HINT, 'done'); }
-    const seen = store.get(HINT);
-    if (isNew && seen !== 'done' && slotEl.classList.contains('nu-slot--header')) {
-      const n = Number(seen) || 0;
-      if (n < 2) {
-        store.set(HINT, String(n + 1));
-        hint = el('div', 'nu-hint'); hint.setAttribute('role', 'status');
-        hint.innerHTML = '<span>New design. Switch back or try dark mode here.</span>';
-        const x = el('button', 'nu-hint__x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Dismiss'); x.setAttribute('data-cname', 'display_hint_dismiss');
-        x.addEventListener('click', () => hideHint(true));
-        hint.appendChild(x); wrap.appendChild(hint); dot.hidden = false;
-        setTimeout(() => { if (hint) hint.hidden = true; }, 12000);
-      }
     }
 
     /* --- switching the look: remember the section being read --- */
