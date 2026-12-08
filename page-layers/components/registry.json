@@ -4,14 +4,14 @@
     "file": "/css-refresh/newui/newui.js",
     "about": "The New look switch, the Display panel and the color theme. Added automatically to pages with newLookSwitch on. Settings: newLook.",
     "auto": true,
-    "size_kb_gzip": 10.5,
+    "size_kb_gzip": 10.6,
     "author": "prototype",
     "status": "reviewed",
     "allow": {
       "script-injection": "It is the New look loader: it adds the page's own reviewed component scripts, from the manifest and with integrity hashes, when the reader is on the new look.",
       "size": "Granted by Chaitanya Indupuri, 24 Nov 2026: 8.3 KB gzipped as source because of its long explanatory comments; it ships minified inside each page bundle, well under the limit."
     },
-    "sha256": "4296f07332adeacf4679db32a9d825e6d513b78b450f21926695ba7f851a40d1",
+    "sha256": "42a11518316c1db397d4d3d0e03fdc7561d78ff332345747cef8f4e5542e6a80",
     "reviewed_by": "Chaitanya Indupuri",
     "review_role": "engineering",
     "engineering": true,
@@ -22,12 +22,12 @@
       "info": 3
     },
     "acknowledged": [
-      "html-dynamic line 199",
-      "html-dynamic line 214",
-      "html-dynamic line 242",
-      "navigation line 465"
+      "html-dynamic line 201",
+      "html-dynamic line 216",
+      "html-dynamic line 244",
+      "navigation line 467"
     ],
-    "review_note": "chrome-variants re-review, 7 Dec 2026: reading bar, compact footer for both footers (React-safe copies on the Eureka footer), hub dark logo; independent review findings fixed (review/final-review)"
+    "review_note": "Pill divider now drawn on the Contents button (no late-visibility race); signed-in phone header spacing lives in chrome.css"
   },
   "recolor": {
     "file": "/css-refresh/theme/recolor.js",
@@ -374,10 +374,10 @@
     "file": "/css-refresh/components/footer-links/footer-links.js",
     "css": "/css-refresh/components/footer-links/footer-links.css",
     "about": "Compact two-line footer: popular links, 'All links' to show the full list in place, app badges always visible. Settings: footer (top links, label, logo).",
-    "size_kb_gzip": 4.2,
+    "size_kb_gzip": 4.4,
     "author": "prototype",
     "status": "reviewed",
-    "sha256": "07c9dfc8965b6723bcb83a4bd885257f6ffc65fa7579ef2ab554d17fac185f87",
+    "sha256": "87dc9478e95047163246da2d5cdb02c2f0365c33f5b64ca297320c66227c6573",
     "reviewed_by": "Chaitanya Indupuri",
     "review_role": "engineering",
     "engineering": true,
@@ -390,7 +390,7 @@
     "acknowledged": [
       "html-dynamic line 95"
     ],
-    "review_note": "chrome-variants re-review, 7 Dec 2026: reading bar, compact footer for both footers (React-safe copies on the Eureka footer), hub dark logo; independent review findings fixed (review/final-review)"
+    "review_note": "Tablet (768-1099) two-line top line: links on one row; open Eureka panel in 4 columns"
   },
   "dark-images": {
     "file": "/css-refresh/theme/dark-images.js",

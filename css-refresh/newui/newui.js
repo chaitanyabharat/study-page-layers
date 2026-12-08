@@ -165,7 +165,9 @@
     html:not(#nu) body .nu-rbar > .enh-fab.enh-fab { position: static; translate: none; box-shadow: none; background: transparent; transition: none; }
     html:not(#nu) body .nu-rbar > .enh-fab.enh-fab:not(.is-visible) { display: none; }
     .nu-slot--bar { display: flex; align-items: center; padding: 2px; }
-    .nu-rbar > .enh-fab.is-visible + .nu-slot--bar { padding: 2px 4px 2px 6px; border-left: 1px solid color-mix(in srgb, var(--on-inverse, #fff) 28%, transparent); }
+    /* the line between Contents and Display belongs to the Contents pill (hidden with it), not to
+       a "next to a visible pill" rule, which browsers can fail to re-check when the pill appears late */
+    html:not(#nu) body .nu-rbar > .enh-fab.enh-fab { margin-right: 4px; border-right: 1px solid color-mix(in srgb, var(--on-inverse, #fff) 28%, transparent); border-radius: 999px 0 0 999px; }
     .nu-slot--bar .nu-note { display: none; }
     .nu-slot--bar .nu-wrap { position: static !important; }
     .nu-slot--bar .nu-display { width: 40px; height: 40px; border-radius: 50%; border-color: transparent; background: transparent; color: var(--on-inverse, #fff); }

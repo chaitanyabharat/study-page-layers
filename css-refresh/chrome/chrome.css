@@ -262,6 +262,17 @@ body:is(#promoArticleMain, #cxPromoArticleMain) .cx-navigation__right > .nu-slot
 @media (max-width: 1279.9px) {
   body:is(#promoArticleMain, #cxPromoArticleMain) .cx-navigation__right:has(> .nu-slot) { gap: 16px; }
 }
+/* Phones: the logo (142px) and the StudyAI button + bell fill a 375px screen edge to edge,
+   leaving no space after the logo. A slightly smaller logo, tighter sides and a minimum gap. */
+@media (max-width: 767.9px) {
+  body:is(#promoArticleMain, #cxPromoArticleMain) .cx-navigation { gap: 16px; padding-inline: 16px; }
+  body:is(#promoArticleMain, #cxPromoArticleMain) .cx-navigation__left { flex: 0 1 auto; min-width: 0; }
+  body:is(#promoArticleMain, #cxPromoArticleMain) .cx-navigation__logo img { width: 118px; max-width: 100%; height: auto; }
+  body:is(#promoArticleMain, #cxPromoArticleMain) .cx-navigation__right { gap: 16px; flex: none; }
+}
+@media (max-width: 359.9px) {
+  body:is(#promoArticleMain, #cxPromoArticleMain) .cx-navigation__logo img { width: 100px; }
+}
 /* Its icons are SVGs with fill="black" written into the markup, and its dropdowns set their
    own text colors, so dark mode has to name them: a broad "make it dark" rule leaves black
    icons and black text on navy (found Dec 7, 2026, signed in). */
@@ -476,15 +487,17 @@ body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl .e2-footer_
 /* the full list, when open: a soft panel under line 1, link groups in columns */
 body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl > .ftl-groups {
   display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); gap: 24px 28px; align-items: start;
-  margin-top: 16px; padding: 20px 22px; border-radius: 14px; background: rgb(255 255 255 / .05); max-width: calc(1200px - 48px);
+  margin-top: 16px; padding: 20px 22px; border-radius: 14px; background: rgb(255 255 255 / .05); width: calc(100% - 48px); max-width: calc(1200px - 48px);
 }
+body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl > .ftl-groups > * { grid-column: auto; width: auto; max-width: none; margin: 0; padding: 0; }   /* Eureka's own CSS spans each section over 2 columns */
 body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl > .ftl-groups :is(div, p, li, span, ul) { color: inherit; background: transparent; border-color: var(--ft-line); }
 body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl > .ftl-groups .e2-footer__logo,
 body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl > .ftl-groups .e2-footer__apps-section { display: none; }   /* the logo is on line 1, the badges on line 2 */
 body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl > .ftl-groups .e2-footer__company-section { font: 400 13px/1.5 var(--f-display); color: var(--ft-mut); }
 body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl > .ftl-groups .e2-footer__link-section-header a { font: 700 12px/1.3 var(--f-display); letter-spacing: .08em; text-transform: uppercase; color: var(--ft-mut); text-decoration: none; }
-body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl > .ftl-groups .e2-footer__link-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; }
-body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl > .ftl-groups .e2-footer__link-list a { display: inline-block; padding: 4px 0; font: 500 14px/1.4 var(--f-display); text-decoration: none; }
+body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl > .ftl-groups .e2-footer__link-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 0; }
+body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl > .ftl-groups .e2-footer__link-list li { margin: 0; padding: 0; }
+body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl > .ftl-groups .e2-footer__link-list a { display: inline-block; padding: 3px 0; font: 500 14px/1.4 var(--f-display); text-decoration: none; }
 body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl .e2-material-icon { background-color: currentColor; }
 /* line 2: contact + copyright, then app badges and the BBB badge */
 body:is(#promoArticleMain, #cxPromoArticleMain) footer.e2-footer.ftl > .e2-footer__copyright-section {
