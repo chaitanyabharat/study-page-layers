@@ -2,12 +2,13 @@
 
   python build.py --dev
   python tools/dev_server.py            then open:
-    http://127.0.0.1:8800/admin/?local        the dashboard, reading and writing the files on disk
+    http://127.0.0.1:8800/admin/?test         the dashboard (online way of working), reading and writing the files on disk
+                                             (?local still works; for the local way of working use tools/studio_local.py)
     http://127.0.0.1:8800/resources/state-of-ai-jobs-and-skills.html
                                               a saved copy of the article, with the CMS8 Embed line
                                               pointing at this server, to test pl.js end to end
 
-In ?local mode "Save as draft" writes to tools/.drafts/<n>/, "Publish" copies the files into the repo,
+In ?test mode "Save as draft" writes to tools/.drafts/<n>/, "Publish" copies the files into the repo,
 runs the checks and rebuilds dist/ (with --dev). Discard deletes the draft.
 """
 import http.server, json, shutil, subprocess, sys, functools, urllib.parse
@@ -103,5 +104,5 @@ if __name__ == "__main__":
         sys.exit("run python build.py --dev first")
     # /admin/ and pl.js come from dist/site, so the dashboard and lookup are tested as built
     handler = functools.partial(H, directory=str(SITE))
-    print(f"http://127.0.0.1:{PORT}/admin/?local   and   http://127.0.0.1:{PORT}/resources/state-of-ai-jobs-and-skills.html")
+    print(f"http://127.0.0.1:{PORT}/admin/?test   and   http://127.0.0.1:{PORT}/resources/state-of-ai-jobs-and-skills.html")
     http.server.ThreadingHTTPServer(("127.0.0.1", PORT), handler).serve_forever()
