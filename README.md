@@ -58,6 +58,8 @@ Then open http://127.0.0.1:8800/admin/?test for the dashboard (online way of wor
 
 Switching is **one way: local → online**. Live articles keep their self-contained blocks and keep working; they just stop getting updates until each block is replaced by the one-line Embed. The admin page lists what every page needs (`python tools/online_readiness.py` prints the same checklist), and the switch commits it as `page-layers/online-migration.md`. Going back from online to local isn't offered (the helper refuses it too): it would need a block in every article again and would lose the kill switch.
 
+The **Page Layers Studio** (the `page-layers-studio-app` repository, branch `team-mode`) reads the same `dashboard.json`: the same mode badge, an Admin screen with the same one-way switch and checklist, and no per-person local/online choice. Run it locally with `python tools/studio_local.py --studio PATH_TO_STUDIO/dist`. Its online screens talk to GitHub; for GitLab or Gitea/Forgejo use `admin/`.
+
 | | Local | Online |
 |---|---|---|
 | Where people work | `python tools/studio_local.py`, then http://localhost:8812/admin/ | the hosted dashboard, `https://<host>/admin/`, signed in with their own token |
