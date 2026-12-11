@@ -8,7 +8,7 @@ Output:
     index.html               the home page: status, listed pages, links (made from home/index.html)
     pl.js                    the lookup file: which pages have a new look, plus the kill switch. Cache 5 min.
     pages/<id>.<hash>.js     each page's new look. The name changes whenever it changes. Cache 1 year.
-    admin/                   the dashboard (sign-in needed to change anything)
+    admin/                   the dashboard (sign-in needed to change anything; local or online per dashboard.json)
     CNAME, .nojekyll         GitHub Pages settings
     _headers                 cache rules for Cloudflare Pages or Netlify
     .htaccess                cache rules for Apache (most shared hosting)
@@ -88,8 +88,15 @@ pljs = """/* Study.com Page Layers lookup, served from %(host)s (5-minute cache)
 
 # 3. The dashboard, with this repository's details baked in
 shutil.copytree(ROOT / "admin", site / "admin")
+# dashboard.json (set by an admin in the dashboard's Admin settings) decides local or online for the whole team
+dash = json.loads((ROOT / "dashboard.json").read_text(encoding="utf-8")) if (ROOT / "dashboard.json").exists() else {}
+online = dash.get("online") or {}
 (site / "admin" / "site.json").write_text(json.dumps({
-    "repo": cfg["repo"], "branch": cfg.get("branch", "main"), "host": host, "sites": cfg["sites"]}, indent=2), encoding="utf-8")
+    "mode": dash.get("mode", "online"),
+    "provider": online.get("provider", "github"), "server": online.get("server", "https://github.com"),
+    "repo": online.get("repo", cfg["repo"]), "branch": online.get("branch", cfg.get("branch", "main")),
+    "requireChecks": online.get("requireChecks", True), "admins": dash.get("admins", []),
+    "host": host, "sites": cfg["sites"]}, indent=2), encoding="utf-8")
 
 # 4. Hosting settings: GitHub Pages, Cloudflare Pages / Netlify, Apache
 if "/" not in host and not host.endswith(".github.io"):   # only a custom domain gets a CNAME file

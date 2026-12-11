@@ -27,6 +27,19 @@ API (JSON). Every POST needs the header  X-Page-Layers-Local: 1  (blocks other w
                                              since its last block, returns that same block ("reused": true, no commit).
   POST /api/local/pages/<id>/pasted          {"version": "...", "where": "study.com", "note": "..."}
                                              records that this version was seen on the live article, commits
+  GET  /api/local/file?path=...              one file's text (page-layers/, css-refresh/, switch.json, dashboard.json)
+  GET  /api/local/list?path=...              a folder's entries [{name, type: "dir"|"file"}]
+  POST /api/local/save                       {"files": [{"path", "content"}], "message": "..."}: page files only
+                                             (page-layers/pages/<id>/...). Runs the checks for those pages and commits,
+                                             or puts everything back and refuses with the problems.
+  GET  /api/local/settings                   dashboard.json (local or online for the whole team) and whether you are an admin
+  POST /api/local/settings                   {"settings": {...}, "message": "..."}: admins only (dashboard.json "admins",
+                                             matched to your git user.name or user.email); commits dashboard.json.
+                                             Local -> online only: going back from online to local is refused. The switch
+                                             also commits page-layers/online-migration.md (the page checklist).
+  GET  /api/local/readiness                  what each page needs before it runs online (tools/online_readiness.py)
+
+Without --studio, the Page Layers dashboard (admin/) is served at http://localhost:8812/admin/.
 Paste status per page: "not_built", "not_pasted", "current", "outdated" (pasted version is older than the
 last block built), or "rebuild_needed" (the page changed since its last block was built).
 """
@@ -38,8 +51,12 @@ from urllib.parse import urlparse, parse_qs
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "css-refresh" / "tools"))
 from build_cms8_embed import make_block, make_bundle, version_of, pl  # noqa: E402
+sys.path.insert(0, str(ROOT / "tools"))
+import online_readiness  # noqa: E402
 
 BLOCKS = ROOT / "page-layers" / "blocks.json"
+DASHBOARD = ROOT / "dashboard.json"
+READABLE = ("page-layers/", "css-refresh/", "switch.json", "dashboard.json", "layers.config.json")
 PAGE_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,79}")
 LOCK = threading.Lock()          # one write at a time: git and files stay consistent
 MAX_BODY = 1_000_000
@@ -280,7 +297,140 @@ def post_pasted(pid, body):
     return {"recorded": True, "commit": sha, **get_page(pid)}
 
 
-ROUTES_GET = {"status": get_status, "pages": get_pages, "components": get_components, "history": get_history}
+# ---- files, saving and the team's dashboard settings ----------------------------------------------------
+
+def repo_file(rel, prefixes=READABLE):
+    rel = (rel or "").replace("\\", "/").lstrip("/")
+    if not rel or ".." in rel.split("/") or not any(rel == x.rstrip("/") or rel.startswith(x) for x in prefixes):
+        raise Problem(403, f"{rel or 'That path'} isn't something the dashboard may open.")
+    p = (ROOT / rel).resolve()
+    if ROOT not in p.parents:
+        raise Problem(403, "Outside the repository.")
+    return p
+
+
+def get_file(q):
+    p = repo_file((q.get("path") or [""])[0])
+    if not p.is_file():
+        raise Problem(404, "Not found.")
+    return p.read_text(encoding="utf-8")
+
+
+def get_list(q):
+    p = repo_file((q.get("path") or [""])[0])
+    if not p.is_dir():
+        raise Problem(404, "Not found.")
+    return [{"name": c.name, "type": "dir" if c.is_dir() else "file"} for c in sorted(p.iterdir())]
+
+
+def post_save(body):
+    files, message = body.get("files"), (body.get("message") or "").strip()
+    if not isinstance(files, list) or not files or not all(isinstance(f, dict) for f in files):
+        raise Problem(400, "Send the changed files as \"files\".")
+    if not message:
+        raise Problem(400, "Say what you changed (\"message\").")
+    todo, pids = [], set()
+    for f in files:
+        p = repo_file(f.get("path"), ("page-layers/pages/",))
+        rel = p.relative_to(ROOT).as_posix().split("/")
+        if len(rel) != 4 or not PAGE_ID.fullmatch(rel[2]) or not isinstance(f.get("content"), str):
+            raise Problem(400, f"{f.get('path')}: only files directly inside a page's folder can be saved here.")
+        text = f["content"]
+        if rel[3] == "page.json":
+            try:
+                incoming = json.loads(text)
+            except ValueError:
+                raise Problem(400, "page.json isn't valid JSON.")
+            current = pl.load(p) if p.exists() else {}
+            text = json.dumps(merge_page(current, incoming, rel[2]), indent=2, ensure_ascii=False) + "\n"
+        elif not rel[3].endswith(".css"):
+            raise Problem(400, f"{f.get('path')}: only page.json and .css files can be saved here.")
+        todo.append((p, text)); pids.add(rel[2])
+    backup = {p: (p.read_bytes() if p.exists() else None) for p, _ in todo}
+    for p, text in todo:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text, encoding="utf-8", newline="\n")
+    problems = []
+    for pid in sorted(pids):
+        ok, report = run_checks(pid)
+        if not ok:
+            problems.append(report)
+    if problems:
+        for p, b in backup.items():
+            p.unlink() if b is None else p.write_bytes(b)
+        raise Problem(422, "The checks found problems, so nothing was saved.", "\n\n".join(problems))
+    sha = commit([p for p, _ in todo], message)
+    blocks = load_blocks()
+    return {"saved": True, "commit": sha,
+            "pages": {pid: summary(pid, pl.load(page_path(pid)), blocks) for pid in sorted(pids)}}
+
+
+PROVIDERS = ("github", "gitlab", "gitea")
+
+
+def load_dashboard():
+    return pl.load(DASHBOARD, None) or {"mode": "local", "online": {}, "admins": []}
+
+
+def is_admin(settings):
+    admins = {a.strip().lower() for a in settings.get("admins", []) if isinstance(a, str) and a.strip()}
+    name, email = git("config", "user.name", check=False), git("config", "user.email", check=False)
+    return not admins or name.lower() in admins or email.lower() in admins
+
+
+def get_settings(_q):
+    s = load_dashboard()
+    return {"settings": s, "isAdmin": is_admin(s)}
+
+
+def get_readiness(_q):
+    return online_readiness.evaluate()
+
+
+def post_settings(body):
+    current = load_dashboard()
+    if not is_admin(current):
+        raise Problem(403, "Only the admins listed in dashboard.json can change how the team works.")
+    new, message = body.get("settings"), (body.get("message") or "").strip()
+    if not isinstance(new, dict) or new.get("mode") not in ("local", "online"):
+        raise Problem(400, "mode must be local or online.")
+    if current.get("mode") == "online" and new["mode"] == "local":
+        raise Problem(409, "Going back from online to local isn't allowed from the dashboard: every article would need "
+                           "a pasted block again and the kill switch would stop working. Plan it with engineering first.")
+    online = new.get("online") or {}
+    if new["mode"] == "online":
+        if online.get("provider") not in PROVIDERS:
+            raise Problem(400, "The git provider must be one of: " + ", ".join(PROVIDERS) + ".")
+        if not re.fullmatch(r"https://[^\s/]+(/[^\s]*)?", online.get("server") or ""):
+            raise Problem(400, "The server address must start with https://")
+        if not re.fullmatch(r"[\w.-]+(/[\w.-]+)+", online.get("repo") or ""):
+            raise Problem(400, "The repository looks like group/name.")
+    admins = [a.strip() for a in new.get("admins", current.get("admins", [])) if isinstance(a, str) and a.strip()]
+    if not admins:
+        raise Problem(400, "Keep at least one admin.")
+    going_online = current.get("mode") != "online" and new["mode"] == "online"
+    name, _ = identity()
+    out = {"_about": current.get("_about", ""), "mode": new["mode"],
+           "online": {"provider": online.get("provider", "github"), "server": (online.get("server") or "").rstrip("/"),
+                      "repo": online.get("repo", ""), "branch": online.get("branch") or "main",
+                      "requireChecks": bool(online.get("requireChecks", True))},
+           "admins": admins}
+    if current.get("onlineSince"):
+        out["onlineSince"] = current["onlineSince"]
+    paths = [DASHBOARD]
+    if going_online:
+        out["onlineSince"] = {"at": now(), "by": name}
+        checklist = ROOT / "page-layers" / "online-migration.md"
+        checklist.write_text(online_readiness.markdown(online_readiness.evaluate()) + "\n", encoding="utf-8", newline="\n")
+        paths.append(checklist)
+    pl.dump(DASHBOARD, out)
+    sha = commit(paths, message or f"Dashboard: the team uses {new['mode']} mode")
+    return {"saved": True, "commit": sha, "settings": out, "isAdmin": is_admin(out),
+            "checklist": "page-layers/online-migration.md" if going_online else None}
+
+
+ROUTES_GET = {"status": get_status, "pages": get_pages, "components": get_components, "history": get_history,
+              "list": get_list, "settings": get_settings, "readiness": get_readiness}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -316,6 +466,8 @@ class Handler(BaseHTTPRequestHandler):
             if not self._host_ok() or not self._origin_ok():
                 raise Problem(403, "Only this computer's own Studio may use the local helper.")
             if method == "GET":
+                if parts == ["file"]:
+                    return self._send(200, get_file(parse_qs(url.query)).encode("utf-8"), "text/plain; charset=utf-8")
                 if len(parts) == 1 and parts[0] in ROUTES_GET:
                     return self._send(200, ROUTES_GET[parts[0]](parse_qs(url.query)))
                 if len(parts) == 2 and parts[0] == "pages":
@@ -333,6 +485,10 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(body, dict):
                 raise Problem(400, "Send a JSON object.")
             with LOCK:
+                if parts == ["save"]:
+                    return self._send(200, post_save(body))
+                if parts == ["settings"]:
+                    return self._send(200, post_settings(body))
                 if len(parts) == 2 and parts[0] == "pages":
                     return self._send(200, post_page(parts[1], body))
                 if len(parts) == 3 and parts[0] == "pages" and parts[2] == "block":
@@ -350,15 +506,37 @@ class Handler(BaseHTTPRequestHandler):
             return self._api("GET")
         if self.path.startswith("/api/"):     # e.g. the Studio's Cloudflare sign-in check: not here
             return self._send(404, {"error": "Not available in local mode."})
-        if not self.studio_dir:
-            return self._send(200, {"ok": True, "about": "Page Layers local helper. API at /api/local/status"})
         if not self._host_ok():
             return self._send(403, {"error": "Use http://localhost or 127.0.0.1."})
+        if not self.studio_dir:
+            return self._dashboard()
         rel = urlparse(self.path).path.lstrip("/") or "index.html"
         f = (self.studio_dir / rel).resolve()
         if self.studio_dir not in f.parents and f != self.studio_dir or not f.is_file():
             f = self.studio_dir / "index.html"
         self._send(200, f.read_bytes(), (mimetypes.guess_type(f.name)[0] or "application/octet-stream"))
+
+    def _dashboard(self):
+        """The Page Layers dashboard (admin/), with site.json made from dashboard.json and layers.config.json."""
+        path = urlparse(self.path).path
+        if path in ("/", "/admin"):
+            self.send_response(302); self.send_header("Location", "/admin/"); self.send_header("Content-Length", "0")
+            self.end_headers(); return
+        if path == "/admin/site.json":
+            cfg = json.loads((ROOT / "layers.config.json").read_text(encoding="utf-8"))
+            d = load_dashboard(); o = d.get("online") or {}
+            return self._send(200, {"mode": d.get("mode", "local"), "provider": o.get("provider", "github"),
+                                    "server": o.get("server", ""), "repo": o.get("repo", cfg.get("repo", "")),
+                                    "branch": o.get("branch", "main"), "requireChecks": o.get("requireChecks", True),
+                                    "admins": d.get("admins", []), "host": cfg["host"], "sites": cfg["sites"],
+                                    "servedBy": "local-helper"})
+        admin = (ROOT / "admin").resolve()
+        f = (admin / (path[len("/admin/"):] if path.startswith("/admin/") else "")).resolve()
+        if f.is_dir():
+            f = f / "index.html"
+        if (admin not in f.parents and f != admin) or not f.is_file():
+            return self._send(404, {"error": "Not found."})
+        self._send(200, f.read_bytes(), mimetypes.guess_type(f.name)[0] or "application/octet-stream")
 
     def do_POST(self):
         if self.path.startswith("/api/local/"):
@@ -376,7 +554,7 @@ def main():
         if not (Handler.studio_dir / "index.html").exists():
             sys.exit(f"No index.html in {Handler.studio_dir}")
     srv = ThreadingHTTPServer(("127.0.0.1", o.port), Handler)
-    print(f"Page Layers local helper on http://localhost:{o.port}/  (repo: {ROOT}, branch: "
+    print(f"Page Layers local helper: dashboard at http://localhost:{o.port}/admin/  (repo: {ROOT}, branch: "
           f"{git('rev-parse', '--abbrev-ref', 'HEAD')}). Ctrl+C to stop.")
     try:
         srv.serve_forever()
