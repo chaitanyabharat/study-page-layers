@@ -553,6 +553,9 @@ def main():
         Handler.studio_dir = Path(o.studio).resolve()
         if not (Handler.studio_dir / "index.html").exists():
             sys.exit(f"No index.html in {Handler.studio_dir}")
+    if pl.MINIFIERS_MISSING:
+        sys.exit("The minifiers are missing (page-layers/tools/vendor/ was removed?), so the size checks would be wrong. "
+                 "Restore that folder or run: pip install -r requirements.txt")
     srv = ThreadingHTTPServer(("127.0.0.1", o.port), Handler)
     print(f"Page Layers local helper: dashboard at http://localhost:{o.port}/admin/  (repo: {ROOT}, branch: "
           f"{git('rev-parse', '--abbrev-ref', 'HEAD')}). Ctrl+C to stop.")

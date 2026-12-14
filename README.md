@@ -62,7 +62,7 @@ The **Page Layers Studio** (the `page-layers-studio-app` repository, branch `tea
 
 | | Local | Online |
 |---|---|---|
-| Where people work | `python tools/studio_local.py`, then http://localhost:8812/admin/ | the hosted dashboard, `https://<host>/admin/`, signed in with their own token |
+| Where people work | `python tools/studio_local.py`, then http://localhost:8812/admin/ (needs only Python 3 and git: the minifiers the size checks use are bundled in `page-layers/tools/vendor/`) | the hosted dashboard, `https://<host>/admin/`, signed in with their own token |
 | Save | checks run, then a git commit on their computer | a draft (pull or merge request) on the git server |
 | Publish | build a self-contained CMS8 block, paste it, mark it pasted | merge the draft; readers see it within about 5 minutes |
 | Kill switch | none: turn articles off one by one in CMS8 | `switch.json`, for every page at once |
