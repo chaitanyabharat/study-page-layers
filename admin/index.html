@@ -55,55 +55,160 @@ label.f{display:grid;gap:4px;font-weight:600;color:var(--ink);font-size:14px}
 .drafts li{margin-bottom:8px}
 ol.steps{margin:0;padding-left:20px}
 .kill{border-color:color-mix(in srgb,var(--bad) 45%,var(--rule))}
+.mode{display:inline-flex;align-items:center;gap:8px;padding:4px 12px;border-radius:10px;border:1.5px solid var(--rule);background:var(--bg);line-height:1.25}
+.mode b{color:var(--ink);font:700 13px/1.2 Inter,Arial,sans-serif;letter-spacing:.02em}
+.mode small{display:block;color:var(--muted);font-size:12px}
+.mode.local{border-color:var(--sun);background:color-mix(in srgb,var(--sun) 16%,var(--surface))}
+.mode.online{border-color:var(--blue);background:var(--blue-soft)}
+.explain{border-left:4px solid var(--blue)}
+.explain.local{border-left-color:var(--sun)}
+.explain ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+.choice{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:700px){.choice{grid-template-columns:1fr}}
+.choice label{display:block;border:2px solid var(--rule);border-radius:12px;padding:12px 14px;cursor:pointer}
+.choice label:has(input:checked){border-color:var(--blue);background:var(--blue-soft)}
+.choice ul{margin:6px 0 0;padding-left:18px;font-size:13px}
+.impact{background:color-mix(in srgb,var(--sun) 18%,var(--surface));border:1px solid var(--sun);border-radius:10px;padding:10px 14px}
+.impact ul{margin:4px 0 0;padding-left:18px}
+pre.block{white-space:pre-wrap;word-break:break-all;max-height:180px;overflow:auto;font:12px/1.4 "IBM Plex Mono",Consolas,monospace;background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:8px;margin:0}
+.adminGrid{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:860px){.adminGrid{grid-template-columns:1fr}}
+.adminNav{display:grid;gap:4px;position:sticky;top:80px;padding:10px}
+.adminNav button{border:0;text-align:left;font-weight:500;background:none}
+.adminNav button:hover{background:var(--blue-soft)}
+.choice label:has(input:disabled){cursor:not-allowed}
+details.ready{border:1px solid var(--rule);border-radius:10px;padding:8px 12px;margin-bottom:6px}
+details.ready ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+.adminLink{display:block;margin-top:4px;text-align:center;font-size:13px;color:var(--muted)}
+@media (max-width:700px){header{position:static}}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <header>
   <h1>Page Layers</h1>
+  <span id="modeBadge" class="mode" title="Set by an admin in Admin settings. Applies to the whole team."><b>…</b></span>
   <span id="where" class="chip">not connected</span>
-  <span id="switchChip" class="chip">switch: ?</span>
+  <span id="switchChip" class="chip" hidden></span>
   <span class="sp"></span>
   <button id="signOut" hidden>Sign out</button>
 </header>
 
-<section id="signin" class="card" style="max-width:640px;margin:40px auto" hidden>
-  <h2>Sign in with a GitHub access token</h2>
-  <p>The dashboard saves changes to the GitHub repository <code id="repoName"></code>. Each person uses their own token, so every change shows who made it.</p>
-  <ol class="steps">
-    <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → Settings → Fine-grained tokens → Generate new token</a>.</li>
-    <li>Repository access: <b>Only select repositories</b> → this repository.</li>
-    <li>Permissions: <b>Contents</b>: Read and write, <b>Pull requests</b>: Read and write, <b>Commit statuses</b> and <b>Checks</b>: Read (if listed).</li>
-    <li>Generate, copy, and paste it here. It's kept only in this browser and sent only to api.github.com.</li>
-  </ol>
-  <div class="row" style="margin-top:12px"><input id="token" type="password" placeholder="github_pat_…" autocomplete="off" style="flex:1"><button class="primary" id="signInBtn">Sign in</button></div>
+<section id="signin" class="card" style="max-width:660px;margin:40px auto" hidden>
+  <h2 id="signinTitle">Sign in</h2>
+  <p>Your admin set Page Layers to the <b>online</b> way of working, on <code id="repoName"></code>. Each person signs in with their own access token, so every change shows who made it.</p>
+  <ol class="steps" id="tokenHelp"></ol>
+  <div class="row" style="margin-top:12px"><input id="token" type="password" placeholder="access token" autocomplete="off" style="flex:1"><button class="primary" id="signInBtn">Sign in</button></div>
   <p id="signinMsg" class="hint"></p>
+  <p class="hint">The token is kept only in this browser and sent only to <span id="apiHost"></span>. The server and repository are set by your admin.</p>
+</section>
+
+<section id="elsewhere" class="card stack" style="max-width:700px;margin:40px auto" hidden></section>
+
+<section id="settings" style="max-width:1120px;margin:20px auto;padding:0 20px" hidden>
+  <div class="row" style="margin-bottom:12px"><h2>Admin</h2><span class="hint">Only admins see this page. What you set here applies to every team member.</span><span class="sp"></span><button id="settingsBack">← Back to the dashboard</button></div>
+  <div class="adminGrid">
+    <nav class="card adminNav" aria-label="Admin sections">
+      <button data-go="admin-mode">Way of working</button>
+      <button data-go="admin-git">Git server (online)</button>
+      <button data-go="admin-move">Moving to online</button>
+      <button data-go="admin-people">Admins</button>
+      <button data-go="admin-host">Host and sites</button>
+    </nav>
+    <div class="stack">
+      <div class="card stack" id="admin-mode">
+        <h3>Way of working</h3>
+        <p class="hint">Online is the goal. Local is the interim way of working while the online setup (git server, checks, hosting) is approved. Team members see the active mode at the top of their dashboard, and it adapts its buttons, lists and instructions.</p>
+        <div class="choice">
+          <label id="localCard"><input type="radio" name="impl" value="local"> <b>Local</b> <span class="chip warn">interim</span> <span class="chip" data-current="local" hidden>current</span>
+            <ul><li>Each editor runs a small helper on their own computer; saving makes a git commit under their name.</li><li>Publishing = paste a <b>self-contained block</b> into the article's CMS8 Embed.</li><li>No server, hosting or sign-in. No central kill switch.</li></ul></label>
+          <label><input type="radio" name="impl" value="online"> <b>Online</b> <span class="chip good">the goal</span> <span class="chip" data-current="online" hidden>current</span>
+            <ul><li>Changes are drafts (pull or merge requests) on the company's git server.</li><li>Checks run and a code owner approves before publishing.</li><li>Articles carry <b>one Embed line</b>; publishing reaches readers in about 5 minutes. Central kill switch.</li></ul></label>
+        </div>
+        <p class="msg" id="noBack" hidden></p>
+      </div>
+      <div class="card stack" id="admin-git">
+        <h3>Git server (online)</h3>
+        <div class="grid2">
+          <label class="f">Git provider
+            <select id="sProvider">
+              <option value="github">GitHub (github.com or Enterprise Server)</option>
+              <option value="gitlab">GitLab (gitlab.com or self-managed)</option>
+              <option value="gitea">Gitea or Forgejo</option>
+              <option value="bitbucket" disabled>Bitbucket (not supported yet)</option>
+              <option value="azure" disabled>Azure DevOps (not supported yet)</option>
+            </select></label>
+          <label class="f">Server address <input type="text" id="sServer" placeholder="https://git.example.com"></label>
+          <label class="f">Repository <span class="hint">group/name, as in the repository's address</span><input type="text" id="sRepo"></label>
+          <label class="f">Branch that publishes <input type="text" id="sBranch" placeholder="main"></label>
+        </div>
+        <label class="row" style="font-weight:600;color:var(--ink)"><input type="checkbox" id="sChecks"> Publishing needs passing checks (CI) on the git server</label>
+        <details><summary class="hint">What has to be set up on the git server before switching</summary>
+          <ul class="hint">
+            <li>The repository, with the team as members and code owners for reviewed code.</li>
+            <li>CI that runs the checks on every draft and, after publishing, builds and deploys <code>dist/site</code> to the host (examples for GitHub are in <code>.github/workflows/</code>).</li>
+            <li>A public host for the built files (below), approved by IT.</li>
+            <li>For a self-hosted server: allow the dashboard's address in its CORS settings (Gitea/Forgejo: <code>[cors] ENABLED = true</code>).</li>
+          </ul></details>
+      </div>
+      <div class="card stack" id="admin-move">
+        <h3>Moving to online: page checklist</h3>
+        <p class="hint">Switching is safe for live articles: each one keeps its self-contained block and keeps working. It just stops getting updates (new component versions, fixes, the kill switch) until its block is replaced by the one-line Embed. This list shows what each page needs. The same list is saved with the switch as <code>page-layers/online-migration.md</code>, and <code>python tools/online_readiness.py</code> prints it any time.</p>
+        <div id="readiness"><p class="hint">Loading…</p></div>
+        <div class="row"><button id="dlChecklist" hidden>Download checklist (.md)</button></div>
+      </div>
+      <div class="card stack" id="admin-people">
+        <h3>Admins</h3>
+        <label class="f">One per line <span class="hint">Git server usernames (online) or git user.name / email (local). Only they see this page.</span>
+          <textarea id="sAdmins" style="min-height:70px"></textarea></label>
+      </div>
+      <div class="card stack" id="admin-host">
+        <h3>Host and sites</h3>
+        <p class="hint">Public host for the built files: <code id="sHost"></code>. Sites the files may run on: <span id="sSites"></span>. Both are set in <code>layers.config.json</code> (a code owner change).</p>
+      </div>
+      <div class="impact" id="impact" hidden></div>
+      <div class="row"><button class="primary" id="saveSettings">Save</button><span class="hint" id="settingsMsg"></span></div>
+    </div>
+  </div>
 </section>
 
 <main id="app" hidden>
   <aside class="stack">
+    <div class="card explain" id="explain"></div>
     <div class="card pages">
       <h3>Pages</h3>
       <div id="pageList"></div>
       <button id="newPage" style="width:100%">+ New page</button>
     </div>
     <div class="card">
-      <h3>Drafts waiting to publish</h3>
+      <h3 id="queueTitle">Drafts waiting to publish</h3>
+      <p class="hint" id="queueHint"></p>
       <ul class="drafts" id="drafts" style="padding-left:18px;margin:0"></ul>
       <button id="refreshDrafts" style="margin-top:8px">Refresh</button>
     </div>
-    <div class="card kill">
+    <div class="card kill" id="killCard">
       <h3>Kill switch</h3>
       <p class="hint" id="killText">Turns the new look off on every page within about 5 minutes of publishing.</p>
       <button class="danger" id="killBtn">Turn everything off</button>
     </div>
+    <div class="card" id="offCard" hidden>
+      <h3>Turning a page off</h3>
+      <p class="hint">Local mode has no central kill switch: each article carries its own block. To turn one off, delete its block in CMS8 and save the article, then set its Status to Off here.</p>
+    </div>
+    <div class="card" id="embedCard" hidden>
+      <h3>Embed line for CMS8</h3>
+      <p class="hint">The same line on every article. Paste it once; after that, publishing here updates the article.</p>
+      <pre class="block" id="embedCode"></pre>
+      <button id="copyEmbed" style="margin-top:8px">Copy</button>
+    </div>
+    <a class="adminLink" id="adminLink" href="#admin" hidden>⚙ Admin</a>
   </aside>
 
   <section class="stack" id="editor">
     <div class="card" id="empty"><h2>Pick a page</h2><p>Choose a page on the left to see and change its new look.</p></div>
 
     <div class="card stack" id="pageCard" hidden>
-      <div class="row"><h2 id="pTitle"></h2><span class="sp"></span><span id="pStatus" class="chip"></span></div>
+      <div class="row"><h2 id="pTitle"></h2><span class="sp"></span><span id="pPaste" hidden></span><span id="pStatus" class="chip"></span></div>
       <div class="grid2">
         <label class="f">Title <input type="text" id="fTitle"></label>
         <label class="f">Status
@@ -139,10 +244,22 @@ ol.steps{margin:0;padding-left:20px}
       <div class="row">
         <button id="previewBtn">Copy preview script</button>
         <button class="primary" id="saveBtn">Save as draft</button>
+        <button id="blockBtn" hidden>Build CMS8 block</button>
         <span class="hint" id="dirty"></span>
       </div>
-      <p class="hint">Preview: open the page on stage-study.com or study.com, press F12, open Console, paste, press Enter. Nothing is installed; reloading the page removes it.</p>
+      <p class="hint" id="actHint">Preview: open the page on stage-study.com or study.com, press F12, open Console, paste, press Enter. Nothing is installed; reloading the page removes it.</p>
       <div id="actMsg"></div>
+      <div class="stack" id="blockOut" hidden>
+        <h3>CMS8 block <span class="chip" id="blockVer"></span></h3>
+        <p class="hint">In CMS8, open the article, replace its old Page Layers block (or add one at the top of the body) with this, save, and check the article with <code>?layers=status</code> at the end of its address: the badge shows the version.</p>
+        <pre class="block" id="blockText"></pre>
+        <div class="row">
+          <button id="copyBlock">Copy block</button>
+          <span class="sp"></span>
+          <label class="hint">Pasted on <select id="pastedWhere" style="width:auto"></select></label>
+          <button class="primary" id="pastedBtn">I pasted it</button>
+        </div>
+      </div>
     </div>
   </section>
 </main>
@@ -152,79 +269,207 @@ ol.steps{margin:0;padding-left:20px}
 /* ------------------------------------------------------------------ setup */
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has('local');
+const enc = encodeURIComponent;
+const encPath = (p) => p.split('/').map(enc).join('/');
+const QS = new URLSearchParams(location.search);
+/* Test copy (python tools/dev_server.py, then /admin/?test): the online way of working, against files on disk. */
+const TEST = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && (QS.has('test') || QS.has('local'));
 const TOKEN_KEY = 'pl-dashboard-token';
-let SITE = { repo: 'OWNER/study-page-layers', branch: 'main', host: '', sites: [] };
+let SITE = { mode: 'online', provider: 'github', server: 'https://github.com', repo: 'OWNER/study-page-layers', branch: 'main', requireChecks: true, admins: [], host: '', sites: [] };
 let REG = {}, PAGES = {}, CUR = null, ORIG = {}, CSS_CACHE = {}, CSS_TAB = null, SWITCH = { off: false };
+let store = null, ME = null, IS_ADMIN = false, PASTE = {}, BLOCK = null;
+const MODE = () => SITE.mode;
+const LOCALMODE = () => SITE.mode === 'local';
 
 const utf8ToB64 = (s) => { const b = new TextEncoder().encode(s); let bin = ''; b.forEach((x) => { bin += String.fromCharCode(x); }); return btoa(bin); };
 const b64ToUtf8 = (s) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), (c) => c.charCodeAt(0)));
 const json = (o) => JSON.stringify(o, null, 2) + '\n';
+const token = () => { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } };
+const draftBranch = (title) => 'dash/' + title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40) + '-' + Date.now().toString(36);
+const server = () => (SITE.server || '').replace(/\/+$/, '');
 
-/* ------------------------------------------------------------------ storage: GitHub, or local files when testing */
-const gh = {
-  token: () => { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } },
-  async api(path, opts = {}) {
-    const r = await fetch('https://api.github.com' + path, {
-      ...opts,
-      headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + gh.token(), 'X-GitHub-Api-Version': '2022-11-28', ...(opts.body ? { 'Content-Type': 'application/json' } : {}) },
-    });
-    const body = r.status === 204 ? null : await r.json().catch(() => null);
-    if (!r.ok) { const e = new Error((body && body.message) || ('GitHub said ' + r.status)); e.status = r.status; e.body = body; throw e; }
-    return body;
+/* ------------------------------------------------------------------ git providers (online) */
+/* Every provider offers the same few actions, so the rest of the dashboard doesn't care which one the company uses:
+   who, read, list, saveDraft (new branch + pull/merge request), drafts (with their checks), publish (merge), discard. */
+const noChecks = () => (SITE.requireChecks ? { state: 'pending', detail: 'waiting for checks' } : { state: 'passed', detail: 'no checks required' });
+async function call(url, auth, opts = {}) {
+  const r = await fetch(url, { ...opts, headers: { ...auth, ...(opts.body ? { 'Content-Type': 'application/json' } : {}) } });
+  const body = r.status === 204 ? null : await r.json().catch(() => null);
+  if (!r.ok) {
+    let m = body && (body.message || body.error);
+    if (m && typeof m !== 'string') m = JSON.stringify(m);
+    const e = new Error(m || (PROVIDERS[SITE.provider].name + ' said ' + r.status)); e.status = r.status; e.body = body; throw e;
+  }
+  return body;
+}
+const PROVIDERS = {
+  github: {
+    name: 'GitHub', draft: 'pull request', placeholder: 'github_pat_…',
+    api: () => (server() === 'https://github.com' || !server() ? 'https://api.github.com' : server() + '/api/v3'),
+    help: () => `<li>Open <a href="${esc(server() || 'https://github.com')}/settings/personal-access-tokens/new" target="_blank" rel="noopener">${esc(server() || 'https://github.com')} → Settings → Developer settings → Fine-grained tokens</a> (or <b>Personal access tokens</b> on GitHub Enterprise Server).</li>
+      <li>Repository access: <b>Only select repositories</b> → this repository.</li>
+      <li>Permissions: <b>Contents</b> and <b>Pull requests</b>: Read and write; <b>Checks</b> and <b>Commit statuses</b>: Read.</li>
+      <li>Generate, copy, and paste it here.</li>`,
+    make() {
+      const A = this.api(), R = `${A}/repos/${SITE.repo}`, auth = { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + token(), 'X-GitHub-Api-Version': '2022-11-28' };
+      const api = (p, o) => call(p.startsWith('http') ? p : R + p, auth, o);
+      const checks = async (sha) => {
+        const r = await api(`/commits/${sha}/check-runs?per_page=50`); const runs = r.check_runs || [];
+        if (!runs.length) return noChecks();
+        if (runs.some((c) => c.status !== 'completed')) return { state: 'pending', detail: 'checks running' };
+        const bad = runs.filter((c) => !['success', 'neutral', 'skipped'].includes(c.conclusion));
+        return bad.length ? { state: 'failed', detail: bad.map((c) => c.name).join(', ') + ' failed', link: bad[0].html_url } : { state: 'passed', detail: 'checks passed' };
+      };
+      return {
+        who: async () => ({ login: (await api(A + '/user')).login }),
+        read: async (path, ref) => { const b = await api(`/contents/${encPath(path)}?ref=${enc(ref || SITE.branch)}`); return { text: b64ToUtf8(b.content), sha: b.sha }; },
+        list: async (path) => (await api(`/contents/${encPath(path)}?ref=${enc(SITE.branch)}`)).map((x) => ({ name: x.name, type: x.type })),
+        async saveDraft(files, title, body) {
+          const base = await api(`/git/ref/heads/${SITE.branch}`), branch = draftBranch(title);
+          await api('/git/refs', { method: 'POST', body: JSON.stringify({ ref: 'refs/heads/' + branch, sha: base.object.sha }) });
+          for (const f of files) {
+            let sha; try { sha = (await api(`/contents/${encPath(f.path)}?ref=${enc(branch)}`)).sha; } catch (e) { if (e.status !== 404) throw e; }
+            await api(`/contents/${encPath(f.path)}`, { method: 'PUT', body: JSON.stringify({ message: `${title}: ${f.path}`, content: utf8ToB64(f.content), branch, ...(sha ? { sha } : {}) }) });
+          }
+          const pr = await api('/pulls', { method: 'POST', body: JSON.stringify({ title, head: branch, base: SITE.branch, body: body + '\n\nSaved from the Page Layers dashboard.' }) });
+          return { number: pr.number, url: pr.html_url };
+        },
+        async drafts() {
+          const out = [];
+          for (const p of (await api('/pulls?state=open&per_page=30')).filter((x) => x.head.ref.startsWith('dash/'))) out.push({ number: p.number, title: p.title, url: p.html_url, by: p.user.login, ...(await checks(p.head.sha)) });
+          return out;
+        },
+        async publish(n) {
+          await api(`/pulls/${n}/merge`, { method: 'PUT', body: JSON.stringify({ merge_method: 'squash' }) });
+          try { const p = await api(`/pulls/${n}`); await api(`/git/refs/heads/${p.head.ref}`, { method: 'DELETE' }); } catch (e) { /* branch already gone */ }
+        },
+        async discard(n) {
+          const p = await api(`/pulls/${n}`, { method: 'PATCH', body: JSON.stringify({ state: 'closed' }) });
+          try { await api(`/git/refs/heads/${p.head.ref}`, { method: 'DELETE' }); } catch (e) { /* ignore */ }
+        },
+      };
+    },
   },
-  async read(path, ref) { const b = await gh.api(`/repos/${SITE.repo}/contents/${path}?ref=${encodeURIComponent(ref || SITE.branch)}`); return { text: b64ToUtf8(b.content), sha: b.sha }; },
-  async list(path) { const b = await gh.api(`/repos/${SITE.repo}/contents/${path}?ref=${encodeURIComponent(SITE.branch)}`); return b.map((x) => ({ name: x.name, type: x.type })); },
-  async who() { return gh.api('/user'); },
-  /* A draft = a new branch with the changed files, and a pull request. Checks run on it automatically. */
-  async saveDraft(files, title, body) {
-    const base = await gh.api(`/repos/${SITE.repo}/git/ref/heads/${SITE.branch}`);
-    const branch = 'dash/' + title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40) + '-' + Date.now().toString(36);
-    await gh.api(`/repos/${SITE.repo}/git/refs`, { method: 'POST', body: JSON.stringify({ ref: 'refs/heads/' + branch, sha: base.object.sha }) });
-    for (const f of files) {
-      let sha;
-      try { sha = (await gh.api(`/repos/${SITE.repo}/contents/${f.path}?ref=${encodeURIComponent(branch)}`)).sha; } catch (e) { if (e.status !== 404) throw e; }
-      await gh.api(`/repos/${SITE.repo}/contents/${f.path}`, { method: 'PUT', body: JSON.stringify({ message: `${title}: ${f.path}`, content: utf8ToB64(f.content), branch, ...(sha ? { sha } : {}) }) });
-    }
-    const pr = await gh.api(`/repos/${SITE.repo}/pulls`, { method: 'POST', body: JSON.stringify({ title, head: branch, base: SITE.branch, body: body + '\n\nSaved from the Page Layers dashboard.' }) });
-    return { number: pr.number, url: pr.html_url };
+  gitlab: {
+    name: 'GitLab', draft: 'merge request', placeholder: 'glpat-…',
+    api: () => (server() || 'https://gitlab.com') + '/api/v4',
+    help: () => `<li>Open <a href="${esc(server() || 'https://gitlab.com')}/-/user_settings/personal_access_tokens" target="_blank" rel="noopener">${esc(server() || 'https://gitlab.com')} → Preferences → Access tokens</a> → <b>Add new token</b>.</li>
+      <li>Set an expiry date and tick the <b>api</b> scope. (Or ask a maintainer for a project access token with the Developer role.)</li>
+      <li>Create, copy, and paste it here.</li>`,
+    make() {
+      const A = this.api(), P = `${A}/projects/${enc(SITE.repo)}`, auth = { Authorization: 'Bearer ' + token() };
+      const api = (p, o) => call(p.startsWith('http') ? p : P + p, auth, o);
+      const pipe = (pl) => {
+        if (!pl) return noChecks();
+        if (pl.status === 'success' || pl.status === 'skipped') return { state: 'passed', detail: 'checks passed' };
+        if (pl.status === 'failed' || pl.status === 'canceled') return { state: 'failed', detail: 'checks ' + pl.status, link: pl.web_url };
+        return { state: 'pending', detail: 'checks ' + pl.status };
+      };
+      const exists = async (path, ref) => { try { await api(`/repository/files/${enc(path)}?ref=${enc(ref)}`); return true; } catch (e) { if (e.status === 404) return false; throw e; } };
+      return {
+        who: async () => ({ login: (await api(A + '/user')).username }),
+        read: async (path, ref) => ({ text: b64ToUtf8((await api(`/repository/files/${enc(path)}?ref=${enc(ref || SITE.branch)}`)).content) }),
+        list: async (path) => (await api(`/repository/tree?path=${enc(path)}&ref=${enc(SITE.branch)}&per_page=100`)).map((x) => ({ name: x.name, type: x.type === 'tree' ? 'dir' : 'file' })),
+        async saveDraft(files, title, body) {
+          const branch = draftBranch(title), actions = [];
+          for (const f of files) actions.push({ action: (await exists(f.path, SITE.branch)) ? 'update' : 'create', file_path: f.path, content: f.content });
+          await api('/repository/commits', { method: 'POST', body: JSON.stringify({ branch, start_branch: SITE.branch, commit_message: title, actions }) });
+          const mr = await api('/merge_requests', { method: 'POST', body: JSON.stringify({ source_branch: branch, target_branch: SITE.branch, title, description: body + '\n\nSaved from the Page Layers dashboard.', remove_source_branch: true, squash: true }) });
+          return { number: mr.iid, url: mr.web_url };
+        },
+        async drafts() {
+          const out = [];
+          for (const m of (await api('/merge_requests?state=opened&per_page=30')).filter((x) => x.source_branch.startsWith('dash/'))) {
+            const full = await api(`/merge_requests/${m.iid}`);
+            out.push({ number: m.iid, title: m.title, url: m.web_url, by: m.author.username, ...pipe(full.head_pipeline) });
+          }
+          return out;
+        },
+        publish: (n) => api(`/merge_requests/${n}/merge`, { method: 'PUT', body: JSON.stringify({ squash: true, should_remove_source_branch: true }) }),
+        async discard(n) {
+          const m = await api(`/merge_requests/${n}`, { method: 'PUT', body: JSON.stringify({ state_event: 'close' }) });
+          try { await api(`/repository/branches/${enc(m.source_branch)}`, { method: 'DELETE' }); } catch (e) { /* ignore */ }
+        },
+      };
+    },
   },
-  async drafts() {
-    const prs = await gh.api(`/repos/${SITE.repo}/pulls?state=open&per_page=30`);
-    const out = [];
-    for (const p of prs.filter((x) => x.head.ref.startsWith('dash/'))) {
-      out.push({ number: p.number, title: p.title, url: p.html_url, by: p.user.login, ...(await gh.checks(p.head.sha)) });
-    }
-    return out;
+  gitea: {
+    name: 'Gitea / Forgejo', draft: 'pull request', placeholder: 'access token',
+    api: () => server() + '/api/v1',
+    help: () => `<li>Open <a href="${esc(server())}/user/settings/applications" target="_blank" rel="noopener">${esc(server())} → Settings → Applications</a> → <b>Generate new token</b>.</li>
+      <li>Permissions: <b>repository</b>: Read and write; <b>user</b>: Read.</li>
+      <li>Generate, copy, and paste it here.</li>`,
+    make() {
+      const A = this.api(), R = `${A}/repos/${SITE.repo}`, auth = { Authorization: 'token ' + token() };
+      const api = (p, o) => call(p.startsWith('http') ? p : R + p, auth, o);
+      const status = async (sha) => {
+        const s = await api(`/commits/${sha}/status`);
+        if (!s.statuses || !s.statuses.length) return noChecks();
+        if (s.state === 'success') return { state: 'passed', detail: 'checks passed' };
+        if (s.state === 'pending') return { state: 'pending', detail: 'checks running' };
+        const bad = s.statuses.find((x) => x.status !== 'success' && x.status !== 'pending') || {};
+        return { state: 'failed', detail: (bad.context || 'checks') + ' failed', link: bad.target_url };
+      };
+      return {
+        who: async () => ({ login: (await api(A + '/user')).login }),
+        read: async (path, ref) => { const b = await api(`/contents/${encPath(path)}?ref=${enc(ref || SITE.branch)}`); return { text: b64ToUtf8(b.content), sha: b.sha }; },
+        list: async (path) => (await api(`/contents/${encPath(path)}?ref=${enc(SITE.branch)}`)).map((x) => ({ name: x.name, type: x.type === 'dir' ? 'dir' : 'file' })),
+        async saveDraft(files, title, body) {
+          const branch = draftBranch(title);
+          await api('/branches', { method: 'POST', body: JSON.stringify({ new_branch_name: branch, old_branch_name: SITE.branch }) });
+          for (const f of files) {
+            let sha; try { sha = (await api(`/contents/${encPath(f.path)}?ref=${enc(branch)}`)).sha; } catch (e) { if (e.status !== 404) throw e; }
+            await api(`/contents/${encPath(f.path)}`, { method: sha ? 'PUT' : 'POST', body: JSON.stringify({ message: `${title}: ${f.path}`, content: utf8ToB64(f.content), branch, ...(sha ? { sha } : {}) }) });
+          }
+          const pr = await api('/pulls', { method: 'POST', body: JSON.stringify({ title, head: branch, base: SITE.branch, body: body + '\n\nSaved from the Page Layers dashboard.' }) });
+          return { number: pr.number, url: pr.html_url };
+        },
+        async drafts() {
+          const out = [];
+          for (const p of (await api('/pulls?state=open&limit=30')).filter((x) => x.head.ref.startsWith('dash/'))) out.push({ number: p.number, title: p.title, url: p.html_url, by: p.user.login, ...(await status(p.head.sha)) });
+          return out;
+        },
+        publish: (n) => api(`/pulls/${n}/merge`, { method: 'POST', body: JSON.stringify({ Do: 'squash', delete_branch_after_merge: true }) }),
+        async discard(n) {
+          const p = await api(`/pulls/${n}`, { method: 'PATCH', body: JSON.stringify({ state: 'closed' }) });
+          try { await api(`/branches/${enc(p.head.ref)}`, { method: 'DELETE' }); } catch (e) { /* ignore */ }
+        },
+      };
+    },
   },
-  async checks(sha) {
-    const r = await gh.api(`/repos/${SITE.repo}/commits/${sha}/check-runs?per_page=50`);
-    const runs = r.check_runs || [];
-    if (!runs.length) return { state: 'pending', detail: 'checks starting' };
-    if (runs.some((c) => c.status !== 'completed')) return { state: 'pending', detail: 'checks running' };
-    const bad = runs.filter((c) => !['success', 'neutral', 'skipped'].includes(c.conclusion));
-    return bad.length ? { state: 'failed', detail: bad.map((c) => c.name).join(', ') + ' failed', link: bad[0].html_url } : { state: 'passed', detail: 'checks passed' };
-  },
-  async publish(number) {
-    await gh.api(`/repos/${SITE.repo}/pulls/${number}/merge`, { method: 'PUT', body: JSON.stringify({ merge_method: 'squash' }) });
-    try { const p = await gh.api(`/repos/${SITE.repo}/pulls/${number}`); await gh.api(`/repos/${SITE.repo}/git/refs/heads/${p.head.ref}`, { method: 'DELETE' }); } catch (e) { /* branch already gone */ }
-  },
-  async discard(number) {
-    const p = await gh.api(`/repos/${SITE.repo}/pulls/${number}`, { method: 'PATCH', body: JSON.stringify({ state: 'closed' }) });
-    try { await gh.api(`/repos/${SITE.repo}/git/refs/heads/${p.head.ref}`, { method: 'DELETE' }); } catch (e) { /* ignore */ }
-  },
+  test: { name: 'test copy', draft: 'draft', placeholder: '', api: () => location.origin, help: () => '' },
 };
-/* Local test mode (python tools/dev_server.py, then open /admin/?local): reads and writes the files on disk. */
-const local = {
-  async read(path) { const r = await fetch('/local/read?path=' + encodeURIComponent(path)); if (!r.ok) { const e = new Error('not found: ' + path); e.status = r.status; throw e; } return { text: await r.text() }; },
-  async list(path) { return (await fetch('/local/list?path=' + encodeURIComponent(path))).json(); },
-  async who() { return { login: 'local test' }; },
+const PROV = () => PROVIDERS[SITE.provider] || PROVIDERS.github;
+
+/* Test copy of the online way of working (python tools/dev_server.py, then /admin/?test): drafts are folders on disk. */
+const testStore = {
+  async read(path) { const r = await fetch('/local/read?path=' + enc(path)); if (!r.ok) { const e = new Error('not found: ' + path); e.status = r.status; throw e; } return { text: await r.text() }; },
+  async list(path) { return (await fetch('/local/list?path=' + enc(path))).json(); },
+  async who() { return { login: 'test user' }; },
   async saveDraft(files, title) { const r = await fetch('/local/save', { method: 'POST', body: JSON.stringify({ files, title }) }); return r.json(); },
   async drafts() { return (await fetch('/local/drafts')).json(); },
   async publish(number) { const r = await fetch('/local/publish?n=' + number, { method: 'POST' }); if (!r.ok) throw new Error(await r.text()); },
   async discard(number) { await fetch('/local/discard?n=' + number, { method: 'POST' }); },
 };
-const store = LOCAL ? local : gh;
+
+/* Local way of working: the helper on this computer (python tools/studio_local.py) reads, checks and commits. */
+const helper = {
+  async j(path, body) {
+    const r = await fetch('/api/local/' + path, body === undefined ? {} : { method: 'POST', headers: { 'X-Page-Layers-Local': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const t = await r.text(); let b; try { b = JSON.parse(t); } catch (e) { b = t; }
+    if (!r.ok) { const e = new Error((b && b.error) || ('the local helper said ' + r.status)); e.status = r.status; e.details = b && b.details; throw e; }
+    return b;
+  },
+  async read(path) { const r = await fetch('/api/local/file?path=' + enc(path)); if (!r.ok) { const e = new Error('not found: ' + path); e.status = r.status; throw e; } return { text: await r.text() }; },
+  list: (path) => helper.j('list?path=' + enc(path)),
+  async who() { const s = await helper.j('status'); return { login: s.user.name || '(no git name set)', status: s }; },
+  save: (files, message) => helper.j('save', { files, message }),
+  pages: () => helper.j('pages'),
+  block: (pid) => helper.j(`pages/${enc(pid)}/block`, {}),
+  pasted: (pid, version, where) => helper.j(`pages/${enc(pid)}/pasted`, { version, where }),
+  settings: () => helper.j('settings'),
+  saveSettings: (settings, message) => helper.j('settings', { settings, message }),
+};
 
 /* ------------------------------------------------------------------ helpers */
 function componentList(page) {             // same rule as page-layers/tools/pl.py component_list
@@ -237,39 +482,119 @@ const repoPath = (ref, pid) => (ref.startsWith('/') ? ref.slice(1) : `page-layer
 async function readCss(path) { if (!(path in CSS_CACHE)) { try { CSS_CACHE[path] = (await store.read(path)).text.replace(/\r\n?/g, '\n'); } catch (e) { CSS_CACHE[path] = ''; } } return CSS_CACHE[path]; }
 function msg(el, text, kind) { el.innerHTML = text ? `<div class="msg ${kind || ''}">${text}</div>` : ''; }
 function pagesUsing(path) { return Object.entries(PAGES).filter(([pid, p]) => (p.css || []).some((r) => repoPath(r, pid) === path)).map(([pid]) => pid); }
+function show(view) { ['signin', 'elsewhere', 'settings', 'app'].forEach((id) => { $(id).hidden = id !== view; }); }
+const isAdminName = (...names) => { const a = (SITE.admins || []).map((x) => String(x).toLowerCase()); return !a.length || names.some((n) => n && a.includes(String(n).toLowerCase())); };
+
+/* ------------------------------------------------------------------ the active mode, shown at the top */
+function showBadge() {
+  const b = $('modeBadge'), local = LOCALMODE();
+  b.className = 'mode ' + MODE();
+  b.innerHTML = local
+    ? '<span aria-hidden="true">💻</span><span><b>LOCAL MODE (interim) · set by admin</b><small>Saved on this computer · publish = paste a block into CMS8</small></span>'
+    : `<span aria-hidden="true">🌐</span><span><b>ONLINE MODE · set by admin</b><small>${TEST ? 'test copy: files on this computer' : esc(PROV().name + ' · ' + server().replace(/^https?:\/\//, '') + ' / ' + SITE.repo)}</small></span>`;
+  $('switchChip').hidden = true;   // shown once the kill switch has been read (online only)
+}
+function adaptToMode() {
+  const local = LOCALMODE(), P = PROV();
+  $('explain').className = 'card explain ' + MODE();
+  $('explain').innerHTML = local
+    ? `<h3>How local mode works</h3><ul><li><b>Save</b> checks your change and commits it on this computer, under your git name.</li><li><b>Build CMS8 block</b> makes a self-contained block for the article.</li><li>Paste it into the article's CMS8 Embed and mark it pasted. Pages whose block in CMS8 is older show <b>old block in CMS8</b>.</li><li>Share your commits with the team with <code>git push</code> / <code>git pull</code>.</li><li>Local is the interim way of working. When the team moves online, articles keep their blocks until each one gets the one-line Embed.</li></ul>`
+    : `<h3>How online mode works</h3><ul><li><b>Save</b> opens a draft (${esc(P.draft)}) on ${esc(P.name)}. Live pages are not touched.</li><li>${SITE.requireChecks ? 'Automatic checks run; ' : ''}a code owner approves changes to reviewed code.</li><li><b>Publish</b> merges it. The host rebuilds and readers see it within about 5 minutes.</li><li>Articles keep the same one-line Embed: <b>no CMS8 edit</b> after the first time.</li></ul>`;
+  $('queueTitle').textContent = local ? 'Blocks to paste into CMS8' : 'Drafts waiting to publish';
+  $('queueHint').textContent = local ? 'Articles whose CMS8 block is missing or older than the page here.' : `Each draft is a ${P.draft}. Publish it once its checks pass.`;
+  $('killCard').hidden = local; $('offCard').hidden = !local;
+  $('embedCard').hidden = local || !SITE.host;
+  $('embedCode').textContent = `[{Embed\n<script src="https://${SITE.host}/pl.js"><\/script>\n}]`;
+  $('saveBtn').textContent = local ? 'Save on this computer' : (TEST ? 'Save as draft' : `Save as draft (${P.draft})`);
+  $('blockBtn').hidden = !local;
+  $('signOut').hidden = local || TEST;
+  $('adminLink').hidden = !IS_ADMIN;
+  $('pastedWhere').innerHTML = (SITE.sites || []).filter((s) => !s.startsWith('www.')).map((s) => `<option>${esc(s)}</option>`).join('');
+}
 
 /* ------------------------------------------------------------------ load */
 async function boot() {
   try { SITE = { ...SITE, ...(await (await fetch('site.json', { cache: 'no-store' })).json()) }; } catch (e) { /* defaults */ }
-  if (LOCAL) { SITE.repo = 'local files'; }
-  $('repoName').textContent = SITE.repo;
-  if (!LOCAL && !gh.token()) { $('signin').hidden = false; return; }
-  try {
-    const me = await store.who();
-    $('where').textContent = (LOCAL ? 'LOCAL TEST · ' : '') + 'signed in: ' + me.login;
-    $('where').className = 'chip good';
-    $('signOut').hidden = LOCAL;
-  } catch (e) {
-    $('signin').hidden = false; $('signinMsg').textContent = 'Sign-in failed: ' + e.message; return;
+  const HELPER = SITE.servedBy === 'local-helper';
+  if (TEST) { SITE.mode = 'online'; SITE.provider = 'test'; SITE.repo = 'files on this computer'; }
+  showBadge();
+  if (LOCALMODE() && !HELPER) return elsewhere('local');
+  if (!LOCALMODE() && HELPER) {
+    try { IS_ADMIN = (await helper.settings()).isAdmin; } catch (e) { IS_ADMIN = false; }
+    elsewhere('online');
+    if (location.hash === '#admin') openSettings();
+    return;
   }
-  $('app').hidden = false;
+  if (LOCALMODE()) store = helper;
+  else if (TEST) store = testStore;
+  else {
+    store = PROV().make();
+    if (!token()) return signin();
+  }
+  try {
+    ME = await store.who();
+    IS_ADMIN = TEST || (LOCALMODE() ? (await helper.settings()).isAdmin : isAdminName(ME.login));
+    $('where').textContent = LOCALMODE() ? 'git name: ' + ME.login : (TEST ? 'TEST COPY · ' : '') + 'signed in: ' + ME.login;
+    $('where').className = 'chip good';
+  } catch (e) {
+    if (LOCALMODE()) { $('where').textContent = 'local helper problem'; $('where').className = 'chip bad'; return elsewhere('helper', e.message); }
+    return signin('Sign-in failed: ' + e.message);
+  }
+  adaptToMode();
+  show('app');
   const reg = JSON.parse((await store.read('page-layers/components/registry.json')).text);
   REG = Object.fromEntries(Object.entries(reg).filter(([k]) => !k.startsWith('_')));
-  try { SWITCH = JSON.parse((await store.read('switch.json')).text); } catch (e) { SWITCH = { off: false }; }
-  showSwitch();
+  if (!LOCALMODE()) { try { SWITCH = JSON.parse((await store.read('switch.json')).text); } catch (e) { SWITCH = { off: false }; } showSwitch(); }
   const dirs = (await store.list('page-layers/pages')).filter((x) => x.type === 'dir');
   for (const d of dirs) { try { PAGES[d.name] = JSON.parse((await store.read(`page-layers/pages/${d.name}/page.json`)).text); } catch (e) { /* skip */ } }
+  if (LOCALMODE()) await loadPaste();
   renderPages();
   loadDrafts();
+  if (location.hash === '#admin') openSettings();
+}
+function signin(text) {
+  const P = PROV();
+  $('signinTitle').textContent = 'Sign in to ' + P.name;
+  $('repoName').textContent = server().replace(/^https?:\/\//, '') + ' / ' + SITE.repo;
+  $('tokenHelp').innerHTML = P.help();
+  $('token').placeholder = P.placeholder;
+  $('apiHost').textContent = P.api().replace(/^https?:\/\//, '').split('/')[0];
+  $('signinMsg').textContent = text || '';
+  show('signin');
+}
+function elsewhere(kind, detail) {
+  const el = $('elsewhere'), P = PROV();
+  if (kind !== 'helper') $('where').hidden = true;
+  if (kind === 'local') {
+    el.innerHTML = `<h2>💻 Your team works in local mode</h2>
+      <p>An admin set Page Layers to the <b>local</b> way of working: each person makes changes on their own computer and pastes a block into CMS8. There is nothing to do on this website.</p>
+      <ol class="steps"><li>Get a copy of the Page Layers repository (ask your admin where it lives) and open a terminal in it.</li>
+      <li>Run <code>python tools/studio_local.py</code>.</li><li>Open <a href="http://localhost:8812/admin/">http://localhost:8812/admin/</a>.</li></ol>
+      <p class="hint">Admins change team settings from ⚙ Admin in that local dashboard.</p>`;
+  } else if (kind === 'online') {
+    const url = SITE.host ? `https://${SITE.host}/admin/` : '';
+    el.innerHTML = `<h2>🌐 Your team works in online mode</h2>
+      <p>An admin set Page Layers to the <b>online</b> way of working, on ${esc(P.name)} (<code>${esc(server().replace(/^https?:\/\//, '') + ' / ' + SITE.repo)}</code>). Changes are made in the hosted dashboard, not on this computer.</p>
+      ${url ? `<p><a class="primary" href="${esc(url)}">Open the hosted dashboard →</a></p>` : ''}
+      ${IS_ADMIN ? '<p class="hint"><a href="#admin">⚙ Admin</a></p>' : ''}`;
+  } else {
+    el.innerHTML = `<h2>The local helper has a problem</h2><div class="msg bad">${esc(detail || '')}</div>`;
+  }
+  show('elsewhere');
 }
 function showSwitch() {
-  $('switchChip').textContent = SWITCH.off ? 'KILL SWITCH ON: nothing loads' : 'switch: on';
+  $('switchChip').hidden = false;
+  $('switchChip').textContent = SWITCH.off ? 'KILL SWITCH ON: nothing loads' : 'kill switch: on';
   $('switchChip').className = 'chip ' + (SWITCH.off ? 'bad' : 'good');
   $('killBtn').textContent = SWITCH.off ? 'Turn everything back on' : 'Turn everything off';
 }
+async function loadPaste() { try { PASTE = Object.fromEntries((await helper.pages()).map((p) => [p.id, p.paste])); } catch (e) { PASTE = {}; } }
+const PASTE_LABEL = { current: ['block in CMS8 is current', 'good'], outdated: ['old block in CMS8', 'bad'], not_pasted: ['block not pasted yet', 'warn'],
+  rebuild_needed: ['changed: build a new block', 'warn'], not_built: ['no block yet', 'warn'], off: ['off', 'warn'] };
+function pasteChip(pid) { const st = (PASTE[pid] || {}).state; const l = PASTE_LABEL[st]; return l ? `<span class="chip ${l[1]}">${esc(l[0])}</span>` : ''; }
 function renderPages() {
   $('pageList').innerHTML = Object.entries(PAGES).map(([pid, p]) =>
-    `<button data-pid="${esc(pid)}" aria-current="${CUR === pid}"><span>${esc(p.title || pid)}</span><span class="chip ${p.status === 'off' ? 'warn' : 'good'}">${p.status === 'off' ? 'off' : 'live'}</span></button>`).join('');
+    `<button data-pid="${esc(pid)}" aria-current="${CUR === pid}"><span>${esc(p.title || pid)}</span>${LOCALMODE() ? pasteChip(pid) : `<span class="chip ${p.status === 'off' ? 'warn' : 'good'}">${p.status === 'off' ? 'off' : 'live'}</span>`}</button>`).join('');
   $('pageList').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => openPage(b.dataset.pid)));
 }
 
@@ -278,10 +603,11 @@ async function openPage(pid) {
   CUR = pid; renderPages();
   const p = PAGES[pid];
   ORIG = { page: json(p), css: {} };
-  ['empty'].forEach((id) => { $(id).hidden = true; });
+  $('empty').hidden = true;
   ['pageCard', 'compCard', 'setCard', 'cssCard', 'actCard'].forEach((id) => { $(id).hidden = false; });
   $('pTitle').textContent = p.title || pid;
   $('pStatus').textContent = p.status === 'off' ? 'off' : 'live'; $('pStatus').className = 'chip ' + (p.status === 'off' ? 'warn' : 'good');
+  $('pPaste').hidden = !LOCALMODE(); $('pPaste').innerHTML = LOCALMODE() ? pasteChip(pid) : '';
   $('fTitle').value = p.title || '';
   $('fStatus').value = p.status === 'off' ? 'off' : 'live';
   $('fPaths').value = (p.paths || []).join('\n');
@@ -293,7 +619,7 @@ async function openPage(pid) {
   for (const t of tabs) { ORIG.css[t] = await readCss(t); }
   CSS_TAB = tabs[0] || null;
   renderCssTabs(tabs);
-  msg($('actMsg'), ''); markDirty();
+  msg($('actMsg'), ''); $('blockOut').hidden = true; BLOCK = null; markDirty();
 }
 function renderComps() {
   const p = PAGES[CUR], chosen = new Set(p.components || []), all = new Set(componentList(p));
@@ -338,7 +664,13 @@ function changedFiles() {
   for (const [path, text] of Object.entries(ORIG.css)) if (CSS_CACHE[path] !== text) files.push({ path, content: CSS_CACHE[path] });
   return files;
 }
-function markDirty() { const f = changedFiles(); $('dirty').textContent = f === null ? 'fix the settings first' : (f.length ? f.length + ' unsaved change(s)' : 'no changes'); $('saveBtn').disabled = !f || !f.length; }
+function markDirty() {
+  const f = changedFiles();
+  $('dirty').textContent = f === null ? 'fix the settings first' : (f.length ? f.length + ' unsaved change(s)' : 'no changes');
+  $('saveBtn').disabled = !f || !f.length;
+  $('blockBtn').disabled = !!(f && f.length) || PAGES[CUR].status === 'off';
+  $('blockBtn').title = f && f.length ? 'Save first: the block is built from the saved page.' : '';
+}
 ['fTitle', 'fStatus', 'fPaths', 'fSwitch', 'fSettings', 'fCss'].forEach((id) => $(id).addEventListener('input', markDirty));
 $('fStatus').addEventListener('change', markDirty); $('fSwitch').addEventListener('change', markDirty);
 
@@ -360,22 +692,66 @@ $('previewBtn').addEventListener('click', async () => {
 
 $('saveBtn').addEventListener('click', async () => {
   const files = changedFiles(); if (!files || !files.length) return;
-  $('saveBtn').disabled = true; msg($('actMsg'), 'Saving draft…');
+  $('saveBtn').disabled = true; msg($('actMsg'), LOCALMODE() ? 'Checking and saving…' : 'Saving draft…');
+  const done = () => { PAGES[CUR] = collect(); ORIG.page = json(PAGES[CUR]); for (const f of files) if (f.path in ORIG.css) ORIG.css[f.path] = f.content; };
   try {
-    const title = `Update ${CUR}`;
-    const d = await store.saveDraft(files, title, `Changed: ${files.map((f) => '`' + f.path + '`').join(', ')}`);
-    PAGES[CUR] = collect(); ORIG.page = json(PAGES[CUR]); for (const f of files) if (f.path in ORIG.css) ORIG.css[f.path] = f.content;
-    msg($('actMsg'), `Draft saved: <a href="${esc(d.url)}" target="_blank" rel="noopener">#${d.number}</a>. The checks are running; publish it from <b>Drafts</b> when they pass.`, 'good');
-    renderPages(); markDirty(); loadDrafts();
-  } catch (e) { msg($('actMsg'), 'Saving failed: ' + esc(e.message), 'bad'); $('saveBtn').disabled = false; }
+    if (LOCALMODE()) {
+      const r = await helper.save(files, `Update ${CUR}: ${files.map((f) => f.path.split('/').pop()).join(', ')}`);
+      done(); Object.entries(r.pages || {}).forEach(([pid, s]) => { PASTE[pid] = s.paste; });
+      const st = (PASTE[CUR] || {}).state;
+      msg($('actMsg'), `Saved on this computer${r.commit ? ` (commit <code>${esc(r.commit)}</code>)` : ''}. ${st === 'off' ? '' : '<b>Build CMS8 block</b> next and paste it into the article: until then the article keeps its old block.'}`, 'good');
+      openPageChips();
+    } else {
+      const d = await store.saveDraft(files, `Update ${CUR}`, `Changed: ${files.map((f) => '`' + f.path + '`').join(', ')}`);
+      done();
+      msg($('actMsg'), `Draft saved: <a href="${esc(d.url)}" target="_blank" rel="noopener">#${d.number}</a>. The checks are running; publish it from <b>Drafts</b> when they pass.`, 'good');
+      renderPages(); loadDrafts();
+    }
+    markDirty();
+  } catch (e) {
+    msg($('actMsg'), (LOCALMODE() ? 'Not saved: ' : 'Saving failed: ') + esc(e.message) + (e.details ? `<pre class="block">${esc(e.details)}</pre>` : ''), 'bad');
+    $('saveBtn').disabled = false;
+  }
 });
+function openPageChips() { renderPages(); if (LOCALMODE() && CUR) $('pPaste').innerHTML = pasteChip(CUR); loadDrafts(); }
 
-/* ------------------------------------------------------------------ drafts, publish, kill switch, new page */
+/* ------------------------------------------------------------------ local: blocks to paste */
+$('blockBtn').addEventListener('click', async () => {
+  $('blockBtn').disabled = true; msg($('actMsg'), 'Building the block…');
+  try {
+    BLOCK = await helper.block(CUR);
+    $('blockText').textContent = BLOCK.block;
+    $('blockVer').textContent = 'version ' + BLOCK.fingerprint.version;
+    $('blockOut').hidden = false;
+    msg($('actMsg'), BLOCK.reused ? 'Nothing changed since the last block: this is the same block.' : `Block built and recorded${BLOCK.commit ? ` (commit <code>${esc(BLOCK.commit)}</code>)` : ''}. Copy it into CMS8.`, 'good');
+    await loadPaste(); openPageChips();
+  } catch (e) { msg($('actMsg'), 'Could not build the block: ' + esc(e.message), 'bad'); }
+  markDirty();
+});
+$('copyBlock').addEventListener('click', async () => { try { await navigator.clipboard.writeText(BLOCK.block); $('copyBlock').textContent = 'Copied'; setTimeout(() => { $('copyBlock').textContent = 'Copy block'; }, 1500); } catch (e) { msg($('actMsg'), 'Copy failed: select the block and copy it.', 'bad'); } });
+$('pastedBtn').addEventListener('click', async () => {
+  if (!BLOCK) return;
+  try {
+    await helper.pasted(CUR, BLOCK.fingerprint.version, $('pastedWhere').value);
+    await loadPaste(); openPageChips();
+    msg($('actMsg'), `Recorded: version ${esc(BLOCK.fingerprint.version)} is on ${esc($('pastedWhere').value)}.`, 'good');
+  } catch (e) { msg($('actMsg'), 'Not recorded: ' + esc(e.message), 'bad'); }
+});
+$('copyEmbed').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('embedCode').textContent); $('copyEmbed').textContent = 'Copied'; } catch (e) { /* select by hand */ } });
+
+/* ------------------------------------------------------------------ drafts (online) or blocks to paste (local), publish, kill switch, new page */
 async function loadDrafts() {
   const el = $('drafts');
+  if (LOCALMODE()) {
+    const todo = Object.entries(PASTE).filter(([, s]) => ['outdated', 'not_pasted', 'rebuild_needed', 'not_built'].includes(s.state));
+    el.innerHTML = todo.length ? todo.map(([pid, s]) => `<li><b>${esc((PAGES[pid] || {}).title || pid)}</b> ${pasteChip(pid)}
+      <div class="row" style="margin-top:4px"><button data-open="${esc(pid)}">Open</button></div></li>`).join('') : '<li class="hint">Every article has its current block.</li>';
+    el.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => openPage(b.dataset.open)));
+    return;
+  }
   try {
     const ds = await store.drafts();
-    el.innerHTML = ds.length ? ds.map((d) => `<li><a href="${esc(d.url)}" target="_blank" rel="noopener">#${d.number}</a> ${esc(d.title)}
+    el.innerHTML = ds.length ? ds.map((d) => `<li><a href="${esc(d.url)}" target="_blank" rel="noopener">#${d.number}</a> ${esc(d.title)}${d.by ? ` <span class="hint">by ${esc(d.by)}</span>` : ''}
       <span class="chip ${d.state === 'passed' ? 'good' : d.state === 'failed' ? 'bad' : 'warn'}">${esc(d.detail)}</span>
       <div class="row" style="margin-top:4px"><button data-pub="${d.number}" ${d.state === 'passed' ? '' : 'disabled'}>Publish</button><button data-del="${d.number}">Discard</button></div></li>`).join('') : '<li class="hint">No drafts.</li>';
     el.querySelectorAll('[data-pub]').forEach((b) => b.addEventListener('click', () => publish(+b.dataset.pub, b)));
@@ -384,15 +760,16 @@ async function loadDrafts() {
 }
 async function publish(n, btn) {
   btn.disabled = true;
-  try { await store.publish(n); alert('Published. The site updates in a minute or two; readers see it within about 5 minutes.'); }
+  try { await store.publish(n); msg($('actMsg'), `Draft #${n} published. The site updates in a minute or two; readers see it within about 5 minutes.`, 'good'); }
   catch (e) {
-    const why = /review/i.test(e.message) ? 'This change touches reviewed code, so a code owner must approve it on GitHub first.' : e.message;
-    alert('Not published: ' + why);
+    const why = /review|approv|405|not allowed/i.test(e.message) ? `This change needs a code owner's approval on ${esc(PROV().name)} first.` : esc(e.message);
+    msg($('actMsg'), `Draft #${n} not published: ${why}`, 'bad');
   }
+  $('actCard').hidden = false; $('empty').hidden = !!CUR;
   loadDrafts();
   try { SWITCH = JSON.parse((await store.read('switch.json')).text); showSwitch(); } catch (e) { /* ignore */ }
 }
-$('refreshDrafts').addEventListener('click', loadDrafts);
+$('refreshDrafts').addEventListener('click', async () => { if (LOCALMODE()) await loadPaste(); openPageChips(); });
 $('killBtn').addEventListener('click', async () => {
   const off = !SWITCH.off;
   const why = prompt(off ? 'Turn the new look OFF on every page. Reason (kept in the history):' : 'Turn the new look back ON. Reason:');
@@ -409,12 +786,126 @@ $('newPage').addEventListener('click', async () => {
   if (PAGES[id]) { alert('A page called ' + id + ' already exists.'); return; }
   const page = { id, title: prompt('Title', id) || id, paths: [path], scope: 'body#promoArticleMain', status: 'off', newLookSwitch: true, css: [id + '.css'], components: [], settings: {}, owner: '', notes: 'Created from the dashboard. Starts off; turn it live after previewing.' };
   const css = `/* ${page.title}: page styles. Every rule must start with ${page.scope} */\n${page.scope} #hub {\n}\n`;
+  const files = [{ path: `page-layers/pages/${id}/page.json`, content: json(page) }, { path: `page-layers/pages/${id}/${id}.css`, content: css }];
   try {
-    const d = await store.saveDraft([{ path: `page-layers/pages/${id}/page.json`, content: json(page) }, { path: `page-layers/pages/${id}/${id}.css`, content: css }], 'Add page ' + id, 'New page ' + path);
-    PAGES[id] = page; CSS_CACHE[`page-layers/pages/${id}/${id}.css`] = css; renderPages();
-    msg($('actMsg'), `New page draft <a href="${esc(d.url)}" target="_blank" rel="noopener">#${d.number}</a> saved (status: off). Publish it, then edit it here.`, 'good');
-    loadDrafts();
+    if (LOCALMODE()) {
+      await helper.save(files, 'Add page ' + id + ': ' + path);
+      PAGES[id] = page; CSS_CACHE[files[1].path] = css; await loadPaste(); openPageChips(); openPage(id);
+      msg($('actMsg'), 'New page saved on this computer (status: off). Turn it live, save, then build its block.', 'good');
+    } else {
+      const d = await store.saveDraft(files, 'Add page ' + id, 'New page ' + path);
+      PAGES[id] = page; CSS_CACHE[files[1].path] = css; renderPages();
+      msg($('actMsg'), `New page draft <a href="${esc(d.url)}" target="_blank" rel="noopener">#${d.number}</a> saved (status: off). Publish it, then edit it here.`, 'good');
+      loadDrafts();
+    }
   } catch (e) { alert('Failed: ' + e.message); }
+});
+
+/* ------------------------------------------------------------------ admin page: the way of working and other team settings */
+/* Local -> online only. Going back from online to local is not offered: every article would need a pasted block
+   again and the kill switch would stop working, so it needs planning with engineering (the helper refuses it too). */
+let SETTINGS_RAW = null, READY = null;
+async function openSettings() {
+  if (!IS_ADMIN) { location.hash = ''; return; }
+  try {
+    if (SITE.servedBy === 'local-helper') SETTINGS_RAW = (await helper.settings()).settings;
+    else SETTINGS_RAW = JSON.parse((await store.read('dashboard.json')).text);
+  } catch (e) { SETTINGS_RAW = { mode: SITE.mode, online: { provider: SITE.provider, server: SITE.server, repo: SITE.repo, branch: SITE.branch, requireChecks: SITE.requireChecks }, admins: SITE.admins || [] }; }
+  const s = SETTINGS_RAW, o = s.online || {}, online = s.mode === 'online';
+  document.querySelectorAll('input[name=impl]').forEach((r) => { r.checked = r.value === s.mode; r.disabled = online && r.value === 'local'; });
+  document.querySelectorAll('[data-current]').forEach((c) => { c.hidden = c.dataset.current !== s.mode; });
+  $('localCard').style.opacity = online ? '.55' : '';
+  $('noBack').hidden = !online;
+  $('noBack').innerHTML = online ? `The team has been online${s.onlineSince ? ` since ${esc(new Date(s.onlineSince.at).toLocaleDateString())} (switched by ${esc(s.onlineSince.by)})` : ''}. Going back to local isn't offered: every article would need a pasted block again and the central kill switch would stop working. If it's ever needed, plan it with engineering.` : '';
+  $('sProvider').value = PROVIDERS[o.provider] && o.provider !== 'test' ? o.provider : 'github';
+  $('sServer').value = o.server || ''; $('sRepo').value = o.repo || ''; $('sBranch').value = o.branch || 'main';
+  $('sChecks').checked = o.requireChecks !== false;
+  $('sHost').textContent = SITE.host || '(not set)';
+  $('sSites').textContent = (SITE.sites || []).join(', ');
+  $('sAdmins').value = (s.admins || []).join('\n');
+  show('settings');
+  settingsChanged();
+  loadReadiness();
+}
+async function loadReadiness() {
+  const el = $('readiness');
+  if (SETTINGS_RAW.mode === 'online') { el.innerHTML = '<p class="hint">The team is already online. <code>page-layers/online-migration.md</code> holds the checklist made at the switch; <code>python tools/online_readiness.py</code> shows what is left.</p>'; $('dlChecklist').hidden = true; return; }
+  if (SITE.servedBy !== 'local-helper') { el.innerHTML = '<p class="hint">Open this page from the local dashboard to see the checklist.</p>'; return; }
+  try { READY = await helper.j('readiness'); } catch (e) { el.innerHTML = `<div class="msg bad">Couldn't make the checklist: ${esc(e.message)}</div>`; return; }
+  const sum = READY.summary, chip = { ready: 'good', 'fix first': 'warn', off: '' };
+  el.innerHTML = `<p><b>${READY.pages.length} page(s):</b> ${sum.ready} ready, ${sum['fix first']} to fix first, ${sum.off} off.</p>` +
+    READY.pages.map((p) => `<details class="ready"><summary><b>${esc(p.title)}</b> <span class="chip ${chip[p.state]}">${esc(p.state)}</span>${p.block.pasted ? ` <span class="hint">block ${esc(p.block.pasted.version)} in CMS8</span>` : ''}</summary>
+      <ul>${p.todo.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></details>`).join('');
+  $('dlChecklist').hidden = false;
+}
+function readinessMarkdown(r) {
+  const s = r.summary, out = ['# Moving Page Layers from local to online: page checklist', '', `${r.pages.length} page(s): ${s.ready} ready, ${s['fix first']} to fix first, ${s.off} off.`, '',
+    'Nothing breaks if a page waits: an article keeps its self-contained block and keeps working, but it gets no updates until its block is replaced by the one-line Embed below.', '', '```', r.embed, '```', ''];
+  for (const p of r.pages) { out.push(`## ${p.title} (${p.id}): ${p.state}`, '', ...p.todo.map((t) => `- [ ] ${t}`), ''); }
+  return out.join('\n');
+}
+$('dlChecklist').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([readinessMarkdown(READY)], { type: 'text/markdown' }));
+  a.download = 'online-migration-checklist.md'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+document.querySelectorAll('.adminNav [data-go]').forEach((b) => b.addEventListener('click', () => $(b.dataset.go).scrollIntoView({ behavior: 'smooth', block: 'start' })));
+function chosenSettings() {
+  return { ...SETTINGS_RAW, mode: (document.querySelector('input[name=impl]:checked') || {}).value || SETTINGS_RAW.mode,
+    online: { provider: $('sProvider').value, server: $('sServer').value.trim().replace(/\/+$/, ''), repo: $('sRepo').value.trim(), branch: $('sBranch').value.trim() || 'main', requireChecks: $('sChecks').checked },
+    admins: $('sAdmins').value.split('\n').map((x) => x.trim()).filter(Boolean) };
+}
+const goingOnline = (n) => SETTINGS_RAW.mode !== 'online' && n.mode === 'online';
+function settingsChanged() {
+  const n = chosenSettings(), P = PROVIDERS[n.online.provider] || PROVIDERS.github;
+  $('admin-git').style.opacity = n.mode === 'online' || SETTINGS_RAW.mode === 'online' ? '1' : '.6';
+  const pasted = Object.values(PASTE).filter((p) => p.pasted).length;
+  let items = [];
+  if (goingOnline(n)) items = [
+    `Everyone sees <b>ONLINE MODE</b> at the top and signs in once with their own ${esc(P.name)} access token, in the hosted dashboard.`,
+    `"Save" becomes "Save as draft (${esc(P.draft)})"; publishing is merging it, after checks and a code owner's approval.`,
+    'The central kill switch turns on.',
+    `Live articles keep working: ${pasted ? `the ${pasted} article${pasted === 1 ? '' : 's'} with a pasted block keep${pasted === 1 ? 's' : ''} ${pasted === 1 ? 'its' : 'their'} block` : 'any article with a pasted block keeps it'}, but ${pasted === 1 ? 'it gets' : 'they get'} no updates until the block is replaced by the one-line Embed. Use the checklist above.`,
+    'This is one-way: once online, the dashboard won\'t offer going back to local.'];
+  else if (SETTINGS_RAW.mode === 'online' && JSON.stringify(n.online) !== JSON.stringify(SETTINGS_RAW.online || {})) items = ['Everyone signs in again to the new server or repository with a token from it.'];
+  $('impact').hidden = !items.length;
+  $('impact').innerHTML = items.length ? `<b>What changes for the team</b><ul>${items.map((i) => `<li>${i}</li>`).join('')}</ul>` : '';
+  resetSave();
+}
+function resetSave() {
+  const n = SETTINGS_RAW && chosenSettings();
+  delete $('saveSettings').dataset.confirm;
+  $('saveSettings').textContent = n && goingOnline(n) ? 'Switch the team to online…' : 'Save';
+  $('settingsMsg').textContent = '';
+}
+document.querySelectorAll('#settings input, #settings select, #settings textarea').forEach((i) => i.addEventListener('input', settingsChanged));
+document.querySelectorAll('#settings input[type=radio], #settings select').forEach((i) => i.addEventListener('change', settingsChanged));
+window.addEventListener('hashchange', () => { if (location.hash === '#admin') openSettings(); else if ($('settings').hidden === false) show(ME ? 'app' : 'elsewhere'); });
+$('settingsBack').addEventListener('click', () => { location.hash = ''; show(ME ? 'app' : 'elsewhere'); });
+$('saveSettings').addEventListener('click', async () => {
+  const n = chosenSettings(), btn = $('saveSettings');
+  if (SETTINGS_RAW.mode === 'online' && n.mode === 'local') { $('settingsMsg').textContent = "Going back to local isn't offered."; return; }
+  if (!n.admins.length) { $('settingsMsg').textContent = 'Keep at least one admin.'; return; }
+  if (n.mode === 'online' && (!/^https:\/\/[^\s/]+/.test(n.online.server) || !/^[\w.-]+(\/[\w.-]+)+$/.test(n.online.repo))) { $('settingsMsg').textContent = 'Fill in the git server (https://…) and the repository (group/name) first.'; $('admin-git').scrollIntoView({ block: 'start' }); return; }
+  if (!btn.dataset.confirm) {
+    btn.dataset.confirm = '1';
+    btn.textContent = goingOnline(n) ? 'Confirm: move the whole team to online' : 'Confirm: save for the whole team';
+    $('settingsMsg').textContent = goingOnline(n) ? 'One-way change for every team member. Click again to confirm.' : "This changes every team member's dashboard. Click again to confirm.";
+    return;
+  }
+  btn.disabled = true;
+  try {
+    if (SITE.servedBy === 'local-helper') {
+      const r = await helper.saveSettings(n, goingOnline(n) ? `Dashboard: the team moves to online (${n.online.provider})` : 'Dashboard: update team settings');
+      $('settingsMsg').innerHTML = `Saved${r.commit ? ` (commit <code>${esc(r.commit)}</code>)` : ''}${r.checklist ? `, with the page checklist in <code>${esc(r.checklist)}</code>` : ''}. Push it so the team gets it. Reloading…`;
+      setTimeout(() => { location.hash = ''; location.reload(); }, 2500);
+    } else {
+      const d = await store.saveDraft([{ path: 'dashboard.json', content: json(n) }], 'Dashboard settings', 'Changes team-wide Page Layers settings.');
+      $('settingsMsg').innerHTML = `Saved as draft <a href="${esc(d.url)}" target="_blank" rel="noopener">#${d.number}</a>. Once a code owner approves and it's published, every dashboard picks it up after the site rebuilds.`;
+      loadDrafts();
+    }
+  } catch (e) { $('settingsMsg').textContent = 'Not saved: ' + e.message; }
+  btn.disabled = false; delete btn.dataset.confirm;
 });
 
 /* ------------------------------------------------------------------ sign in / out */

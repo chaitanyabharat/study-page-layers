@@ -1,0 +1,12 @@
+{
+  "_about": "How the team uses Page Layers. Admins change this in the dashboard (Admin settings); it applies to everyone. mode: \"local\" = each editor runs tools/studio_local.py on their own computer, saves there, and pastes self-contained blocks into CMS8 (no host, no central kill switch). \"online\" = changes are drafts on the git server below, published to the host in layers.config.json, and articles carry one Embed line. online.provider: github, gitlab or gitea (Gitea and Forgejo). admins: who sees Admin settings, by git server username (online) or git user.name (local). Changing this file needs a code owner's approval (CODEOWNERS).",
+  "mode": "local",
+  "online": {
+    "provider": "github",
+    "server": "https://github.com",
+    "repo": "chaitanyabharat/study-page-layers",
+    "branch": "main",
+    "requireChecks": true
+  },
+  "admins": ["chaitanyabharat"]
+}

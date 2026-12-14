@@ -23,9 +23,14 @@ ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,80}$")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import scan as scanner
 try:
-    import rjsmin, rcssmin                               # pure-Python minifiers (pip install rjsmin rcssmin)
-except ImportError:                                      # publishing still works, just unminified
-    rjsmin = rcssmin = None
+    import rjsmin, rcssmin                               # pure-Python minifiers, installed (requirements.txt)
+except ImportError:
+    sys.path.append(str(Path(__file__).resolve().parent / "vendor"))   # else the bundled copies (vendor/README.md)
+    try:
+        import rjsmin, rcssmin
+    except ImportError:                                  # only if vendor/ was removed: sizes can't be trusted
+        rjsmin = rcssmin = None
+MINIFIERS_MISSING = rjsmin is None or rcssmin is None
 
 
 def load(p, default=None):
@@ -239,6 +244,9 @@ def check_page(pid, page=None, all_pages=None):
     all_pages = all_pages if all_pages is not None else pages()
     out = []
     if not page: return [("error", f"page {pid} not found")]
+    if MINIFIERS_MISSING and cfg.get("minify", True):
+        out.append(("error", "The minifiers (rjsmin, rcssmin) are missing, so sizes can't be measured the way they ship. "
+                             "Restore page-layers/tools/vendor/ or run: pip install -r requirements.txt"))
     if not ID_RE.match(page.get("id", "")) or page.get("id") != pid: out.append(("error", "id must be lowercase letters, digits and dashes, and match the folder name"))
     paths = page.get("paths") or []
     if not paths: out.append(("error", "add at least one page address, like /resources/my-article.html"))
